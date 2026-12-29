@@ -1,0 +1,569 @@
+html:has(.space[data-finale="true"]),
+body:has(.space[data-finale="true"]) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+.space[data-finale="true"] {
+  height: 100dvh;
+  overflow: clip;
+  background: var(--ink);
+}
+.space[data-finale="true"] .pages {
+  padding: 0;
+}
+.space[data-finale="true"] .mast:before {
+  background: linear-gradient(#02040ccc, transparent);
+}
+.bell-screen {
+  position: relative;
+  isolation: isolate;
+  height: 100dvh;
+  overflow: clip;
+  touch-action: pinch-zoom;
+  text-align: center;
+  color: var(--paper);
+  background: var(--ink);
+}
+.bell-screen:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      #000 0%,
+      #000e 5%,
+      transparent 29%,
+      transparent 71%,
+      #000e 95%,
+      #000
+    ),
+    radial-gradient(ellipse at center, transparent 45%, #000a);
+}
+.bell-projector,
+.bell-grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.bell-projector {
+  background:
+    radial-gradient(ellipse 48% 46% at 50% 48%, #0b162d55, transparent),
+    linear-gradient(112deg, #091123, transparent 40%);
+}
+.bell-projector i {
+  position: absolute;
+  inset: -16%;
+  background:
+    radial-gradient(ellipse 32% 50% at 13% 34%, #356ed040, transparent),
+    radial-gradient(
+      ellipse 20% 45% at 89% 63%,
+      color-mix(in srgb, var(--gold) 10%, transparent),
+      transparent
+    );
+  animation: exposure 17s ease-in-out infinite alternate;
+}
+.bell-projector i + i {
+  background:
+    radial-gradient(1.4px 1.4px at 21% 56%, #fff9, transparent) 0 0/167px 197px,
+    radial-gradient(2px 2px at 75% 45%, #b5d3ff85, transparent) 0 0/257px 163px;
+  animation: projector-dust 21s linear infinite alternate;
+}
+.bell-grain {
+  z-index: 1;
+  opacity: 0.09;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' width='160' height='160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.79' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Cpath fill='white' filter='url(%23g)' d='M0 0h160v160H0z'/%3E%3C/svg%3E");
+  inset: -25px;
+  animation: grain-shift 1s steps(1) infinite;
+}
+@keyframes grain-shift {
+  25% {
+    transform: translate(11px, -16px);
+  }
+  50% {
+    transform: translate(-17px, 9px);
+  }
+  75% {
+    transform: translate(20px, 16px);
+  }
+}
+@keyframes exposure {
+  0% {
+    opacity: 0.35;
+    transform: translate(-6%, -3%);
+  }
+  55% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.5;
+    transform: translate(8%, 4%);
+  }
+}
+@keyframes projector-dust {
+  to {
+    transform: translate(6%, -11%);
+  }
+}
+.bell-screen[data-hold="true"] :is(.bell-grain, .bell-projector i) {
+  animation-play-state: paused;
+}
+.bell-reel {
+  will-change: transform;
+  position: relative;
+}
+.bell-frame,
+.bell-dedication,
+.bell-cast,
+.bell-person {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  position: relative;
+}
+.bell-frame {
+  height: 100dvh;
+  gap: clamp(16px, 4vh, 48px);
+}
+.bell-screen small,
+.space .bell-cast h2 {
+  font:
+    650 clamp(10px, 0.87vw, 15px)/1.5 Manrope,
+    sans-serif;
+  letter-spacing: 0.26em;
+  color: var(--ice);
+  text-transform: uppercase;
+}
+.bell-frame h1,
+.bell-ending h2,
+.bell-dedication h2,
+.bell-person p {
+  font:
+    normal min(10.3vw, 18vh)/1 Instrument,
+    serif;
+  letter-spacing: -0.04em;
+}
+.bell-frame h1 em {
+  color: var(--ice);
+  font-weight: 400;
+}
+.bell-frame > p,
+.bell-dedication p {
+  max-width: min(38vw, 460px);
+  font:
+    500 clamp(14px, 1.18vw, 20px)/1.82 Manrope,
+    sans-serif;
+  text-wrap: balance;
+  color: var(--muted);
+}
+.bell-dedication {
+  min-height: 72dvh;
+  gap: 24px;
+}
+.bell-dedication span {
+  color: var(--muted);
+  font-size: 26px;
+}
+.bell-dedication h2,
+.bell-ending h2 {
+  font-size: min(7vw, 12vh);
+  font-style: italic;
+}
+.bell-cast {
+  padding: 9vh 0;
+}
+.space .bell-cast h2 {
+  margin-bottom: 5vh;
+  width: min(76vw, 720px);
+  text-align: center;
+  text-wrap: balance;
+  font-size: clamp(15px, 1.55vw, 26px);
+  letter-spacing: 0.16em;
+  padding-left: 0.16em;
+  color: var(--gold);
+}
+.bell-person {
+  flex-direction: row;
+  min-height: clamp(224px, 36dvh, 460px);
+  width: min(83vw, 1240px);
+  gap: 2vw;
+}
+.bell-person:nth-of-type(even) {
+  flex-direction: row-reverse;
+}
+.bell-person img {
+  width: min(28vw, 37dvh, 445px);
+  aspect-ratio: 1;
+  height: auto;
+  object-fit: cover;
+  mask-image: radial-gradient(
+    ellipse 50% 50% at 50% 49%,
+    #000 32%,
+    #000e 50%,
+    #0008 67%,
+    #0002 84%,
+    transparent 100%
+  );
+  filter: grayscale(1) contrast(1.09);
+  transform-origin: 50% 44%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bell-person[data-in-frame] img {
+    animation: portrait-push 7s cubic-bezier(0.22, 0.55, 0.38, 1) both;
+  }
+  .bell-screen[data-hold="true"] .bell-person img {
+    animation-play-state: paused;
+  }
+}
+@keyframes portrait-push {
+  from {
+    transform: scale(0.96);
+  }
+  to {
+    transform: scale(1.11);
+  }
+}
+.bell-person img[hidden] {
+  display: none;
+}
+.bell-signature {
+  width: min(43vw, 690px);
+  text-align: left;
+}
+.bell-person:nth-of-type(even) .bell-signature {
+  text-align: right;
+}
+.bell-person:not(:has(img:not([hidden]))) .bell-signature {
+  text-align: center;
+}
+.bell-person p {
+  font-size: clamp(28px, 4.1vw, 78px);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.bell-person small {
+  display: block;
+  letter-spacing: 0.22em;
+  margin-top: 16px;
+  color: #a8c8fe;
+}
+.bell-ending {
+  gap: 3vh;
+}
+.bell-seal {
+  font: italic min(10vw, 14vh)/1 Instrument;
+  letter-spacing: -0.05em;
+  color: #a7c8ff;
+}
+.bell-console,
+.bell-console button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+}
+.bell-console {
+  position: absolute;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  left: 0;
+  right: 0;
+  z-index: 2;
+  gap: clamp(14px, 3vw, 48px);
+  font-size: 13px;
+}
+.bell-console button {
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.bell-console svg {
+  width: 15px;
+}
+.bell-console .bell-enable {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  background: var(--deep);
+  border: 1px solid var(--line);
+  border-radius: 40px;
+  padding: 0 18px;
+}
+.bell-console button:first-of-type,
+.bell-console .bell-enable + button {
+  border-radius: 40px;
+  border: 1px solid #adcaff66;
+  background: #15264d77;
+  padding: 0 21px;
+}
+.bell-console button:hover {
+  color: #a0caff;
+}
+@media (max-width: 740px) {
+  .bell-frame h1 {
+    font-size: 17vw;
+    max-width: 62vw;
+    line-height: 0.97;
+  }
+  .bell-frame h1 em {
+    display: block;
+  }
+  .bell-screen small {
+    font-size: 9px;
+    letter-spacing: 0.15em;
+    max-width: 62vw;
+  }
+  .bell-frame > p,
+  .bell-dedication p {
+    max-width: 59vw;
+    font-size: 13px;
+    line-height: 1.65;
+  }
+  .bell-person {
+    width: 97vw;
+    min-height: clamp(166px, 26dvh, 260px);
+    gap: 2vw;
+  }
+  .bell-person img {
+    width: 40vw;
+  }
+  .bell-signature {
+    width: 49vw;
+  }
+  .bell-person p {
+    font-size: 6.6vw;
+  }
+  .bell-person small {
+    margin-top: 10px;
+  }
+  .bell-seal {
+    font-size: 20vw;
+  }
+  .bell-dedication h2,
+  .bell-ending h2 {
+    font-size: 11vw;
+    max-width: 84vw;
+  }
+  .bell-console {
+    font-size: 12px;
+  }
+}
+@media (max-height: 520px) {
+  .bell-frame {
+    gap: 10px;
+  }
+  .bell-frame h1 {
+    font-size: 14vh;
+  }
+  .bell-frame h1 em {
+    display: inline;
+  }
+  .bell-frame > p {
+    font-size: 12px;
+    line-height: 1.35;
+  }
+
+  .bell-ending h2 {
+    font-size: 8vh;
+  }
+  .bell-console {
+    bottom: 4px;
+  }
+}
+
+.bell-frame:first-child:before {
+  content: "";
+  position: absolute;
+  inset: 18% 0;
+  z-index: -1;
+  background:
+    radial-gradient(ellipse 36% 1px at 50% 65%, #aacaff80, transparent),
+    radial-gradient(ellipse 45% 22% at 50% 65%, #1653c433, transparent);
+}
+.bell-frame h1 {
+  background: linear-gradient(
+    115deg,
+    var(--paper) 30%,
+    var(--ice) 45%,
+    white 51%,
+    var(--paper) 64%
+  );
+  background-size: 270% 100%;
+  background-clip: text;
+  color: transparent;
+  padding: 0 0.09em 0.08em;
+  animation: film-title 2.4s ease-out both;
+}
+@keyframes film-title {
+  from {
+    background-position: 100% 0;
+    transform: translateY(6px);
+    opacity: 0.75;
+  }
+  to {
+    background-position: 0% 0;
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bell-screen * {
+    animation: none !important;
+  }
+}
+
+.bell-strip {
+  position: absolute;
+  inset-block: 0;
+  width: clamp(120px, 17vw, 380px);
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0.68;
+  mask-image: linear-gradient(to right, black 8%, #000d 45%, transparent);
+  filter: grayscale(1);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bell-screen[data-hold="false"] .bell-strip {
+    filter: grayscale(1) url("#bell-vertical-motion");
+  }
+}
+.bell-left {
+  left: -6px;
+}
+.bell-right {
+  right: -6px;
+  mask-image: linear-gradient(to left, black 8%, #000d 45%, transparent);
+}
+.bell-strip > div {
+  animation: gallery-roll linear infinite;
+  will-change: transform;
+}
+.bell-right > div {
+  animation-direction: reverse;
+}
+.bell-strip img {
+  width: 100%;
+  height: 16dvh;
+  display: block;
+  object-fit: cover;
+  padding-block: 4px;
+}
+@keyframes gallery-roll {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(0, calc(-100% + 112dvh), 0);
+  }
+}
+.bell-screen[data-hold="true"] .bell-strip > div {
+  animation-play-state: paused;
+}
+@media (max-width: 740px) {
+  .bell-strip {
+    width: 17vw;
+    opacity: 0.49;
+  }
+  .bell-strip img {
+    padding-block: 3px;
+  }
+  .bell-person {
+    width: 86vw;
+  }
+  .bell-person img {
+    width: 34vw;
+  }
+  .bell-signature {
+    width: 47vw;
+  }
+}
+
+.bell-screen .bell-ending > p {
+  display: block !important;
+  max-width: min(64vw, 430px);
+  text-wrap: balance;
+}
+
+.bell-signature {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 540px) {
+  .bell-frame > p,
+  .bell-dedication p {
+    font-size: 14px;
+    line-height: 1.65;
+  }
+  .bell-console button {
+    min-height: 44px;
+  }
+}
+
+.bell-days {
+  height: 88dvh;
+  gap: clamp(20px, 5dvh, 55px);
+  background: radial-gradient(
+    ellipse 44% 49% at 50% 46%,
+    #2455ed35,
+    transparent
+  );
+}
+.bell-count {
+  position: relative;
+  isolation: isolate;
+  width: min(65vw, 80dvh, 875px);
+  display: grid;
+  justify-items: center;
+  gap: 1.4dvh;
+}
+.bell-count output {
+  font:
+    normal min(23vw, 30dvh, 320px)/0.92 Instrument,
+    serif;
+  letter-spacing: -0.045em;
+  padding-right: 0.045em;
+  color: var(--gold);
+  background: linear-gradient(165deg, var(--paper) 24%, var(--gold) 80%);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.bell-count em {
+  font:
+    italic min(8vw, 7dvh, 84px)/1.1 Instrument,
+    serif;
+  letter-spacing: -0.025em;
+}
+.bell-count::before,
+.bell-count::after {
+  content: "";
+  position: absolute;
+  inset: 5% 0 18%;
+  border: 1px solid #afccff42;
+  border-radius: 50%;
+  transform: rotate(-13deg);
+  z-index: -1;
+  mask-image: linear-gradient(90deg, black, transparent 38% 62%, black);
+}
+.bell-count::after {
+  transform: rotate(13deg);
+  border-color: #ffda883d;
+}
+@media (max-width: 740px) {
+  .bell-count {
+    width: 83vw;
+  }
+  .bell-days > p {
+    max-width: 68vw;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .bell-days {
+    height: 100dvh;
+    gap: 3vh;
+  }
+  .bell-days > p {
+    max-width: 58vw;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+}

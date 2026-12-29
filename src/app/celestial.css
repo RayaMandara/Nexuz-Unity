@@ -1,0 +1,697 @@
+.starlight {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+}
+
+/* Two luminous layers deform independently around the same center. */
+.starlight:before,
+.paths i:after {
+  content: "";
+  position: absolute;
+  width: 15px;
+  height: 14px;
+  border-radius: 72% 28% 60% 40% / 41% 38% 62% 59%;
+  background: radial-gradient(
+    ellipse at 56% 46%,
+    white 28%,
+    #f0ffff 53%,
+    #9fdfff 80%,
+    #527fff
+  );
+  filter: blur(0.95px);
+  animation: liquefy var(--pulse, 2.8s) var(--delay, 0s) ease-in-out infinite;
+}
+.starlight:before {
+  z-index: 1;
+}
+.starlight:after {
+  content: "";
+  position: absolute;
+  width: 60px;
+  height: 54px;
+  background:
+    radial-gradient(
+      ellipse 14px 8px at 47% 52%,
+      white 15%,
+      #bdecff99 50%,
+      transparent
+    ),
+    radial-gradient(
+      ellipse 10px 15px at 53% 48%,
+      white 15%,
+      #95cfff88 55%,
+      transparent
+    ),
+    radial-gradient(ellipse closest-side, #bcefffaa, #579aff55 45%, transparent);
+  animation: radiance calc(var(--pulse, 2.8s) * 1.43) var(--delay, 0s)
+    ease-in-out infinite;
+}
+@keyframes liquefy {
+  0%,
+  100% {
+    transform: rotate(-18deg) scale(1.18, 0.8);
+  }
+  24% {
+    border-radius: 32% 68% 29% 71% / 62% 64% 36% 38%;
+    transform: rotate(26deg) scale(0.84, 1.12);
+  }
+  51% {
+    border-radius: 69% 31% 38% 62% / 74% 25% 75% 26%;
+    transform: rotate(-9deg) scale(1.12, 0.95);
+  }
+  78% {
+    border-radius: 32% 68% 79% 21% / 26% 38% 62% 74%;
+    transform: rotate(-48deg) scale(0.8, 1.23);
+  }
+}
+@keyframes radiance {
+  0%,
+  100% {
+    transform: rotate(-26deg) scale(1, 0.85);
+  }
+  36% {
+    transform: rotate(33deg) scale(1.16, 0.97);
+  }
+  73% {
+    transform: rotate(79deg) scale(0.86, 1.06);
+  }
+}
+.light-link:is(:hover, :focus-visible, :active, .entering) .starlight:after {
+  scale: 1.42;
+}
+
+.light-link {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 48px;
+  width: 48px;
+  pointer-events: auto;
+  border-radius: 50%;
+  font:
+    500 13px/1.24 Manrope,
+    sans-serif;
+  padding: 0;
+  color: #fff;
+}
+.light-name {
+  position: absolute;
+  top: calc(50% + 13px);
+  width: max-content;
+  padding: 2px 3px 5px;
+  text-align: center;
+  color: #fff;
+  text-shadow: none;
+}
+.light-link,
+.light-link:hover {
+  text-decoration: none;
+}
+.light-link:is(:hover, :focus-visible) {
+  z-index: 2;
+}
+.starlight:before,
+.starlight:after {
+  transition: scale 0.26s ease-out;
+}
+.light-link:is(:hover, :focus-visible, :active, .entering) .starlight:before {
+  scale: 1.6;
+}
+.entering .light-name {
+  opacity: 0;
+  transition: opacity 0.14s;
+}
+.light-track,
+.light-map {
+  position: absolute;
+  pointer-events: none;
+}
+
+.light-track {
+  width: 52%;
+  height: 59%;
+  --tilt: -2deg;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) rotate(var(--tilt));
+  z-index: 8;
+}
+.flight-lane {
+  position: absolute;
+  inset: 0;
+  --angle: 0deg;
+  rotate: var(--angle);
+  border: 1px solid #b4d7ff42;
+  border-radius: 50%;
+}
+.flight-lane[data-lane="1"] {
+  inset: 8% -4%;
+  --angle: 8deg;
+}
+.flight-lane[data-lane="2"] {
+  inset: -8% 5%;
+  --angle: -8deg;
+}
+.flight-lane:nth-child(n + 4 of .flight-lane) {
+  border-color: transparent;
+}
+.light-link,
+.paths i:after {
+  left: 0;
+  top: 0;
+  offset-path: ellipse(50% 50% at center);
+  offset-anchor: center;
+  offset-rotate: calc(-1 * var(--tilt, 0deg) - var(--angle, 0deg));
+}
+.light-link {
+  offset-distance: var(--phase);
+  animation: revolve var(--speed, 32s) linear infinite;
+}
+.paths i:after {
+  position: absolute;
+  offset-distance: var(--phase);
+}
+.paths i:first-child {
+  --phase: 34%;
+  --speed: 16s;
+}
+.paths i:nth-child(2) {
+  --phase: 79%;
+  --speed: 22s;
+}
+
+.paths i:last-child {
+  --phase: 89%;
+  --speed: 29s;
+}
+@keyframes revolve {
+  to {
+    offset-distance: calc(var(--phase) + 100%);
+  }
+}
+/* Pause the whole lane to preserve spacing. */
+nav:has(.light-link:is(:hover, :focus-visible, :active, .entering)) .light-link,
+.pages[inert] .light-track .light-link,
+.pages[inert] .paths i:after,
+.pages[inert] .starlight:before,
+.pages[inert] .starlight:after {
+  animation-play-state: paused;
+}
+.transit {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  z-index: 9999;
+  pointer-events: auto;
+}
+
+@media (max-width: 1000px) {
+  .mast .insignia span,
+  .mast #sound-toggle span {
+    display: none;
+  }
+  .light-track .light-link {
+    font-size: 12px;
+  }
+}
+@media (max-width: 760px) {
+  .mast .insignia img {
+    width: 35px;
+  }
+
+  .directory .settings {
+    font-size: 12px;
+    gap: 13px;
+  }
+}
+.space:has(.universe .entering) :is(.mast, .dock) {
+  opacity: 0;
+}
+.orbit-dust {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.universe .orbit-dust {
+  z-index: -3;
+}
+.universe .nebula {
+  opacity: 0.84;
+}
+
+.paths i:after {
+  width: 10px;
+  height: 9px;
+  animation:
+    revolve var(--speed) linear infinite,
+    liquefy 2.7s ease-in-out infinite;
+}
+.space[data-paused="true"] :is(.starlight, .paths i)::after,
+.space[data-paused="true"] .starlight:before {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .starlight:before,
+  .starlight:after,
+  .paths i:after {
+    animation: none;
+  }
+}
+.mast .insignia {
+  border-radius: 50%;
+  transition: transform 0.25s ease;
+}
+.mast .class-seal {
+  width: 54px;
+  height: 54px;
+  justify-content: center;
+}
+.mast .class-seal .starlight {
+  display: grid;
+  scale: 1;
+}
+.mast .insignia:is(:hover, :focus-visible) {
+  transform: scale(1.08);
+}
+.space:has(.directory) .mast:before {
+  opacity: 0;
+}
+.space .directory {
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(
+    ellipse 48% 48% at 50% 49%,
+    #174ef2db,
+    #082b9cba 29%,
+    #031039dd 58%,
+    #010410ec 100%
+  );
+  backdrop-filter: blur(8px);
+  gap: 48px;
+  padding-block: var(--head);
+}
+.directory .settings {
+  position: relative;
+  border-top: 1px solid #ffffff1f;
+}
+.light-map {
+  position: relative;
+  flex: none;
+  margin: auto;
+  width: min(69vw, 111svh, 1100px);
+  height: min(56svh, 630px);
+  --speed: 36s;
+  animation: unfold 0.48s cubic-bezier(0.2, 0.75, 0.25, 1) backwards;
+}
+@keyframes unfold {
+  from {
+    transform: scale(0.12);
+    opacity: 0;
+  }
+}
+.light-map .light-link[aria-current] .starlight {
+  scale: 1.18;
+}
+
+.light-map {
+  container-type: size;
+}
+.pages[inert] .orbit-title h1 {
+  visibility: hidden;
+}
+.light-core {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: min(2.8cqh, 18px);
+}
+.light-core small,
+.light-core > span {
+  font: 650 clamp(10px, 1.5cqw, 13px) Manrope;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.light-core small {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.light-core small i {
+  width: 4cqw;
+  height: 1px;
+  background: currentColor;
+}
+.light-core em {
+  font: italic min(24cqw, 38cqh)/0.98 Instrument;
+  letter-spacing: -0.04em;
+  padding-right: 0.08em;
+  animation: illuminate 0.32s ease-out both;
+}
+.light-map[data-preview] em {
+  font-size: min(12cqw, 23cqh);
+  max-width: 58%;
+  text-align: center;
+  text-wrap: balance;
+}
+.light-map[data-preview="last"] em {
+  color: var(--gold);
+}
+@keyframes illuminate {
+  from {
+    opacity: 0.1;
+    transform: translateY(6px) scale(0.94);
+  }
+}
+.light-map:before,
+.light-map:after {
+  content: "";
+  position: absolute;
+  inset: -7% -24%;
+  rotate: -14deg;
+  border: 1px solid #8fb5ff28;
+  border-radius: 50%;
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #fff 35%,
+    #fff 65%,
+    transparent
+  );
+}
+.light-map:after {
+  inset: 2% -32%;
+  rotate: 15deg;
+}
+.directory .light-name {
+  font-size: clamp(12px, 1.08vw, 17px);
+  font-weight: 600;
+}
+.light-link[data-id="last"] .starlight {
+  filter: sepia(1) saturate(2.5);
+}
+.light-link[data-id="last"] .light-name {
+  color: var(--gold);
+}
+.light-link[aria-current] .light-name:before {
+  content: "";
+  position: absolute;
+  left: -8px;
+  top: 40%;
+  width: 4px;
+  height: 4px;
+  background: white;
+  rotate: 45deg;
+}
+.mast .class-seal {
+  position: relative;
+}
+.mast .class-seal:before,
+.mast .class-seal:after {
+  content: "";
+  position: absolute;
+  inset: 30% 0;
+  border: 1px solid #accdff9c;
+  border-radius: 50%;
+  rotate: -28deg;
+  transition:
+    rotate 0.5s ease,
+    inset 0.5s ease;
+}
+.mast .class-seal:after {
+  rotate: 27deg;
+  border-color: #8eb6ff6b;
+}
+.mast .class-seal:is(:hover, [aria-expanded="true"]):before {
+  rotate: 40deg;
+  inset: 20% 0;
+}
+.mast .class-seal:is(:hover, [aria-expanded="true"]):after {
+  rotate: -40deg;
+  inset: 20% 0;
+}
+.mast .class-seal .starlight {
+  scale: 1;
+}
+.space .sky-options {
+  position: absolute;
+  bottom: 18px;
+  left: var(--gutter);
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.sky-adjust {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+.sky-options .settings {
+  padding: 10px 16px;
+  border: 1px solid #91bbff30;
+  border-radius: 18px;
+  background: #060d21f5;
+  font-size: 13px;
+}
+.sky-options select {
+  background: transparent;
+}
+.sky-options option {
+  background: var(--surface);
+}
+.space .directory {
+  overflow-x: clip;
+}
+.light-track .light-name:before {
+  content: "";
+  position: absolute;
+  inset: -6px -12px;
+  z-index: -1;
+  background: radial-gradient(ellipse, #020b23aa 19%, transparent 74%);
+  pointer-events: none;
+}
+.light-track .light-link {
+  font-weight: 650;
+  font-size: clamp(13px, 1.03vw, 17px);
+}
+.space[data-orbit="false"]:not([data-finale="true"]) .pages {
+  padding-bottom: 32px;
+}
+.space[data-orbit="true"] {
+  --foot: clamp(42px, 7dvh, 90px);
+}
+@media (max-width: 760px) {
+  .sky-options .settings {
+    position: absolute;
+    bottom: 48px;
+    left: 0;
+    width: max-content;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+  .directory .light-name {
+    font-size: clamp(11px, 3.1vw, 14px);
+  }
+  .mast .class-seal {
+    width: 45px;
+    height: 45px;
+  }
+  .light-core em {
+    font-size: min(26cqw, 36cqh);
+  }
+  .light-core > span {
+    letter-spacing: 0.14em;
+  }
+}
+
+@media (max-width: 1000px) {
+  .mast .insignia span:not(.starlight) {
+    display: none;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .light-track {
+    --speed: 26s;
+  }
+  .light-map {
+    width: 71vw;
+    height: min(52svh, 110vw);
+  }
+  .light-link,
+  .light-track .light-link {
+    font-size: clamp(11px, 3.1vw, 14px);
+  }
+  .light-name {
+    max-width: min(22vw, 125px);
+    text-wrap: balance;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .light-map {
+    width: 68vw;
+  }
+  .space .directory {
+    gap: 42px;
+  }
+}
+
+@media (max-width: 700px) {
+  .flight-lane[data-lane="1"] {
+    inset: 7% -1%;
+    --angle: 7deg;
+  }
+  .flight-lane[data-lane="2"] {
+    inset: -6% 4%;
+    --angle: -8deg;
+  }
+}
+
+@media (min-aspect-ratio: 1/1) and (max-aspect-ratio: 13/10) {
+  .light-track {
+    width: 60%;
+    height: 53%;
+  }
+}
+@media (max-width: 520px) {
+  .light-name {
+    max-width: 21vw;
+  }
+  .light-map {
+    width: 68vw;
+  }
+  .light-core > span {
+    max-width: 48%;
+    text-align: center;
+  }
+}
+@media (max-height: 530px) and (orientation: landscape) {
+  .space .directory {
+    padding: 0;
+  }
+  .light-map {
+    height: 58svh;
+  }
+  .light-track {
+    width: 59%;
+  }
+  .light-link,
+  .light-track .light-link {
+    font-size: 11px;
+  }
+}
+
+.light-track .flight-lane[data-lane="1"] {
+  inset: 3% -3%;
+  --angle: 6deg;
+}
+.light-track .flight-lane[data-lane="2"] {
+  inset: -5% 3%;
+  --angle: -5deg;
+}
+
+.orbit-title {
+  max-width: 40%;
+  width: max-content;
+}
+.orbit-title span {
+  width: fit-content;
+  margin: auto;
+}
+@media (max-aspect-ratio: 1/1) {
+  .light-track {
+    width: 71%;
+    height: 54%;
+    --tilt: 0deg;
+  }
+  .light-track .flight-lane[data-lane="1"] {
+    inset: 4% -1%;
+    --angle: 5deg;
+  }
+  .light-track .flight-lane[data-lane="2"] {
+    inset: -6% 2%;
+    --angle: -5deg;
+  }
+  .universe .orbit-title h1 {
+    font-size: min(18.8vw, 15cqh);
+  }
+  .universe .orbit-title p {
+    white-space: normal;
+    text-wrap: balance;
+    line-height: 1.4;
+    max-width: 33vw;
+    margin: 0 auto;
+    font-size: clamp(10px, 2.75vw, 14px);
+  }
+  .universe .orbit-title span {
+    gap: 9px;
+  }
+  .orbit-title span i {
+    width: 8vw;
+  }
+  .light-track .light-name {
+    max-width: 18vw;
+    line-height: 1.12;
+  }
+}
+@media (max-width: 359px) {
+  .universe .orbit-title h1 {
+    font-size: min(16vw, 15cqh);
+  }
+  .universe .orbit-title span {
+    font-size: 9px;
+    gap: 6px;
+  }
+  .universe .orbit-title span i {
+    width: 5vw;
+  }
+  .light-track .light-name {
+    max-width: 19vw;
+  }
+  .light-track {
+    height: 58%;
+    width: 74%;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .universe .orbit-title h1 {
+    font-size: 20cqh;
+  }
+  .light-track {
+    height: 68%;
+  }
+}
+
+@media (max-width: 390px) and (min-width: 360px) {
+  .universe .orbit-title h1 {
+    font-size: min(18.2vw, 15cqh);
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .light-track .light-name {
+    padding-inline: 0;
+  }
+  .light-track .light-link {
+    font-size: clamp(11px, 3vw, 14px);
+  }
+}
+@media (max-height: 500px) {
+  .sky-options .settings {
+    max-height: 70dvh;
+    overflow: auto;
+    flex-wrap: nowrap;
+  }
+}

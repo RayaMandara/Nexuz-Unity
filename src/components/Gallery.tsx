@@ -1,265 +1,359 @@
 "use client";
-
-import { useState, useEffect } from "react";
+import { useRef, useState, useEffect } from "react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  GalleryHorizontalEnd,
+  LayoutGrid,
+  Rows3,
+  Maximize2,
+  Search,
+  X,
+} from "lucide-react";
 import { motion } from "framer-motion";
-import { supabase } from "@/lib/supabase";
-import Lightbox from "./Lightbox";
-import { Image as ImageIcon, Calendar } from "lucide-react";
-import { GallerySkeleton } from "@/components/Skeleton";
-import { useLanguage } from "../context/LanguageContext";
+import { Print, pad, type Photo } from "./Orbit";
+import "./gallery.css";
 
-interface GalleryImage {
-  id: number;
-  src: string;
-  title: string;
-  description?: string;
+type Props = {
+  photos: Photo[];
+  years: string[];
   year: string;
-}
-
-const Gallery = () => {
-  const { t } = useLanguage();
-  const [galleryImages, setGalleryImages] = useState<GalleryImage[]>([]);
-  const [groupedImages, setGroupedImages] = useState<Record<string, GalleryImage[]>>({});
-  const [lightboxOpen, setLightboxOpen] = useState(false);
-  const [currentImageIndex, setCurrentImageIndex] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [selectedYear, setSelectedYear] = useState<string>("all");
-
-  useEffect(() => {
-    fetchGallery();
-  }, []);
-
-  const fetchGallery = async () => {
-    try {
-      const { data, error } = await supabase
-        .from("gallery")
-        .select("id, src, title, description, year")
-        .order("year", { ascending: true })
-        .order("id", { ascending: true });
-
-      if (error) {
-        console.error("Error fetching gallery:", error);
-        setGalleryImages([]);
-      } else {
-        const images = data || [];
-        setGalleryImages(images);
-
-        const grouped: Record<string, GalleryImage[]> = {};
-        images.forEach((img) => {
-          if (!grouped[img.year]) {
-            grouped[img.year] = [];
-          }
-          grouped[img.year].push(img);
-        });
-        setGroupedImages(grouped);
-      }
-    } catch (err) {
-      console.error("Fetch error:", err);
-      setGalleryImages([]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // ✅ Urutan tahun dari kecil ke besar (2024 → 2027)
-  const availableYears = Object.keys(groupedImages).sort();
-
-  const getDisplayImages = () => {
-    if (selectedYear === "all") {
-      return galleryImages;
-    }
-    return groupedImages[selectedYear] || [];
-  };
-
-  const displayImages = getDisplayImages();
-
-  const handleImageClick = (index: number) => {
-    setCurrentImageIndex(index);
-    setLightboxOpen(true);
-  };
-
-  const handleNext = () => {
-    if (currentImageIndex < displayImages.length - 1) {
-      setCurrentImageIndex(currentImageIndex + 1);
-    }
-  };
-
-  const handlePrev = () => {
-    if (currentImageIndex > 0) {
-      setCurrentImageIndex(currentImageIndex - 1);
-    }
-  };
-
-  // Di dalam return, ganti loading state:
-  if (loading) {
-    return (
-      <section id="galeri" className="py-24 px-6 bg-black">
-        <div className="container mx-auto max-w-7xl">
-          <div className="text-center mb-12">
-            <h2 className="text-4xl md:text-5xl font-bold tracking-tighter mb-4">
-              {t("gallery_title")}
-            </h2>
-            <div className="w-20 h-0.5 bg-white mx-auto mb-6" />
-            <p className="text-gray-400 max-w-2xl mx-auto">
-              {t("gallery_subtitle")}
-            </p>
-          </div>
-          <GallerySkeleton />
-        </div>
-      </section>
-    );
+  search: string;
+  setYear: (year: string) => void;
+  setSearch: (query: string) => void;
+  quiet: boolean;
+  blocked: boolean;
+  pending: boolean;
+  en: boolean;
+  open: (i: number, rect: DOMRect) => void;
+};
+type Mode = "film" | "grid" | "list";
+export default function Gallery({
+  photos,
+  years,
+  year,
+  search,
+  setYear,
+  setSearch,
+  quiet,
+  blocked,
+  pending,
+  en,
+  open,
+}: Props) {
+  const [mode, setMode] = useState<Mode>("film");
+  const [selected, select] = useState(0);
+  const rail = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ x: number; y: number } | null>(null);
+  const moved = useRef(false);
+  const wheel = useRef({ amount: 0, time: 0, last: 0 });
+  const count = photos.length;
+  const index = selected < count ? selected : 0;
+  const current = photos[index];
+  const controls = [
+    ["film", GalleryHorizontalEnd, en ? "Filmstrip" : "Film"],
+    ["grid", LayoutGrid, en ? "Grid" : "Kisi"],
+    ["list", Rows3, en ? "List" : "Daftar"],
+  ] as const;
+  function shift(d: number) {
+    if (count > 1) select((index + d + count) % count);
   }
+  useEffect(() => {
+    if (mode !== "film" || blocked || count < 2) return;
+    function key(e: KeyboardEvent) {
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.altKey ||
+        e.ctrlKey ||
+        e.metaKey
+      )
+        return;
+      if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+        e.preventDefault();
+        select((index + (e.key === "ArrowLeft" ? -1 : 1) + count) % count);
+      }
+    }
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [index, mode, count, blocked]);
+  useEffect(() => {
+    const bar = rail.current;
+    const item = bar?.children[index] as HTMLElement | undefined;
+    if (!bar || !item) return;
+    const center = () =>
+      bar.scrollTo({
+        left: item.offsetLeft + (item.offsetWidth - bar.clientWidth) / 2,
+        behavior: quiet ? "instant" : "smooth",
+      });
+    const observer = new ResizeObserver(center);
+    observer.observe(bar);
+    return () => observer.disconnect();
+  }, [index, mode, count, quiet]);
 
   return (
-    <section id="galeri" className="py-24 px-6 bg-black">
-      <div className="container mx-auto max-w-7xl">
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          viewport={{ once: false, margin: "-100px" }}
-          className="text-center mb-12"
-        >
-          <h2 className="text-4xl md:text-5xl font-bold tracking-tighter mb-4">
-            {t("gallery_title")}
-          </h2>
-          <div className="w-20 h-0.5 bg-white mx-auto mb-6" />
-          <p className="text-gray-400 max-w-2xl mx-auto">
-            {t("gallery_subtitle")}
-          </p>
-        </motion.div>
-
-        {availableYears.length > 0 && (
-          <div className="flex flex-wrap justify-center gap-3 mb-10">
+    <div className="film-gallery" data-mode={mode}>
+      <header className="film-header">
+        <h1>
+          {en ? "Gallery" : "Galeri"}
+          <sup aria-live="polite">{pad(count)}</sup>
+        </h1>
+        <div className="film-years">
+          {["", ...years].map((y) => (
             <button
-              onClick={() => setSelectedYear("all")}
-              className={`px-4 py-2 rounded-full text-sm transition-all ${
-                selectedYear === "all"
-                  ? "bg-white text-black"
-                  : "bg-white/10 text-gray-400 hover:bg-white/20"
-              }`}
+              key={y}
+              aria-pressed={year === y}
+              onClick={() => {
+                select(0);
+                setYear(y);
+              }}
             >
-              {t("gallery_all")}
+              {y || (en ? "All" : "Semua")}
             </button>
-            {availableYears.map((year) => (
-              <button
-                key={year}
-                onClick={() => setSelectedYear(year)}
-                className={`px-4 py-2 rounded-full text-sm transition-all ${
-                  selectedYear === year
-                    ? "bg-white text-black"
-                    : "bg-white/10 text-gray-400 hover:bg-white/20"
-                }`}
+          ))}
+        </div>
+        <label className="film-search">
+          <Search size={16} />
+          <input
+            type="search"
+            placeholder={en ? "Search photos" : "Cari foto"}
+            aria-label={en ? "Search photos" : "Cari foto"}
+            value={search}
+            onChange={(e) => {
+              select(0);
+              setSearch(e.target.value);
+            }}
+          />
+          {search && (
+            <button
+              aria-label={en ? "Clear" : "Hapus pencarian"}
+              onClick={() => {
+                select(0);
+                setSearch("");
+              }}
+            >
+              <X size={16} />
+            </button>
+          )}
+        </label>
+        <div className="film-modes">
+          {controls.map(([id, Icon, label]) => (
+            <button
+              key={id}
+              title={label}
+              aria-label={label}
+              aria-pressed={mode === id}
+              onClick={() => setMode(id)}
+            >
+              <Icon size={18} />
+            </button>
+          ))}
+        </div>
+      </header>
+      {pending || !current ? (
+        <div className="film-empty" role="status">
+          {pending
+            ? en
+              ? "Loading photos…"
+              : "Memuat foto…"
+            : en
+              ? "No photos found."
+              : "Foto tidak ditemukan."}
+          {!pending && (
+            <button
+              onClick={() => {
+                select(0);
+                setSearch("");
+                setYear("");
+              }}
+            >
+              {en ? "Show all" : "Tampilkan semua"}
+            </button>
+          )}
+        </div>
+      ) : mode === "film" ? (
+        <>
+          <div className="film-halo" aria-hidden>
+            <motion.div
+              key={current.id}
+              initial={{ opacity: quiet ? 1 : 0 }}
+              animate={{ opacity: 1 }}
+            >
+              <Print photo={current} />
+            </motion.div>
+          </div>
+          <div
+            className="film-stage"
+            onWheel={(e) => {
+              if (e.ctrlKey || blocked) return;
+              const now = performance.now(),
+                w = wheel.current;
+              const delta =
+                (Math.abs(e.deltaY) > Math.abs(e.deltaX)
+                  ? e.deltaY
+                  : e.deltaX) * (e.deltaMode ? 16 : 1);
+              if (now - w.time > 150 || delta * w.amount < 0) w.amount = 0;
+              w.time = now;
+              if (now - w.last < 330) return;
+              w.amount += delta;
+              if (Math.abs(w.amount) >= 42) {
+                shift(Math.sign(w.amount));
+                w.amount = 0;
+                w.last = now;
+              }
+            }}
+            onPointerDown={(e) => {
+              moved.current = false;
+              if (!e.isPrimary || e.button !== 0) {
+                drag.current = null;
+                return;
+              }
+              drag.current = { x: e.clientX, y: e.clientY };
+              (e.target as HTMLElement).setPointerCapture(e.pointerId);
+            }}
+            onPointerCancel={() => {
+              drag.current = null;
+            }}
+            onPointerUp={(e) => {
+              const start = drag.current;
+              drag.current = null;
+              if (!start) return;
+              const dx = start.x - e.clientX,
+                dy = start.y - e.clientY;
+              if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy)) {
+                moved.current = true;
+                shift(Math.sign(dx));
+              }
+            }}
+          >
+            {photos.map((p, i) => {
+              // Shortest signed distance along the circular strip.
+              let slot = i - index;
+              if (slot > count / 2) slot -= count;
+              if (slot < -count / 2) slot += count;
+              if (Math.abs(slot) > 2) return null;
+              const side = Math.sign(slot),
+                depth = Math.abs(slot);
+              return (
+                <motion.button
+                  key={p.id}
+                  className="film-slide"
+                  data-depth={depth}
+                  style={{ zIndex: 4 - depth }}
+                  initial={quiet ? false : { opacity: 0 }}
+                  animate={{
+                    x: side * (depth === 2 ? 112 : 74) + "%",
+                    y: depth * depth * 3 + "%",
+                    scale: [1, 0.78, 0.61][depth],
+                    rotate: side * depth * 5,
+                    opacity: [1, 0.76, 0.42][depth],
+                  }}
+                  transition={{
+                    duration: quiet ? 0 : 0.55,
+                    ease: [0.2, 0.78, 0.2, 1],
+                  }}
+                  tabIndex={depth ? -1 : 0}
+                  aria-label={
+                    (depth
+                      ? en
+                        ? "Select "
+                        : "Pilih "
+                      : en
+                        ? "Open "
+                        : "Buka ") + p.title
+                  }
+                  onClick={(e) => {
+                    if (moved.current && e.detail) return;
+                    if (depth) select(i);
+                    else
+                      open(
+                        i,
+                        e.currentTarget
+                          .querySelector("img")!
+                          .getBoundingClientRect(),
+                      );
+                  }}
+                >
+                  <Print
+                    photo={p}
+                    sizes={depth ? "360px" : "(max-width:740px) 85vw, 55vw"}
+                  />
+                  {!depth && <Maximize2 />}
+                </motion.button>
+              );
+            })}
+          </div>
+          <div className="film-caption">
+            <button
+              aria-label={en ? "Previous photo" : "Foto sebelumnya"}
+              disabled={count < 2}
+              onClick={() => shift(-1)}
+            >
+              <ArrowLeft />
+            </button>
+            <div aria-live="polite">
+              <motion.h2
+                key={current.id}
+                initial={quiet ? false : { opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
               >
-                {year}
+                {current.title} <em>{current.year}</em>
+              </motion.h2>
+              <small>
+                {pad(index + 1)} <i /> {pad(count)}
+              </small>
+            </div>
+            <button
+              aria-label={en ? "Next photo" : "Foto berikutnya"}
+              disabled={count < 2}
+              onClick={() => shift(1)}
+            >
+              <ArrowRight />
+            </button>
+          </div>
+          <div className="film-reel" ref={rail}>
+            {photos.map((p, i) => (
+              <button
+                key={p.id}
+                aria-current={i === index ? "true" : undefined}
+                aria-label={pad(i + 1) + " " + p.title}
+                onClick={() => select(i)}
+              >
+                <Print photo={p} />
               </button>
             ))}
           </div>
-        )}
-
-        {displayImages.length === 0 ? (
-          <div className="text-center py-12 text-gray-400">
-            {selectedYear === "all"
-              ? t("gallery_no_photos")
-              : t("gallery_no_photos_year").replace("{year}", selectedYear)}
-          </div>
-        ) : selectedYear === "all" ? (
-          <div className="space-y-12">
-            {availableYears.map((year) => (
-              <div key={year}>
-                <h3 className="text-2xl font-semibold text-white mb-6 text-center border-b border-white/10 pb-3 inline-block w-full flex items-center justify-center gap-2">
-                  <Calendar className="w-6 h-6" />
-                  {year}
-                </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {groupedImages[year].map((image, idx) => (
-                    <GalleryCard
-                      key={image.id}
-                      image={image}
-                      onClick={() => {
-                        const globalIndex = displayImages.findIndex(
-                          (i) => i.id === image.id,
-                        );
-                        handleImageClick(globalIndex);
-                      }}
-                    />
-                  ))}
-                </div>
+        </>
+      ) : (
+        <div className={"film-" + mode}>
+          {photos.map((p, i) => (
+            <motion.button
+              key={p.id}
+              initial={quiet ? false : { opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: quiet ? 0 : Math.min(i * 0.025, 0.16) }}
+              onClick={(e) => {
+                select(i);
+                open(
+                  i,
+                  e.currentTarget.querySelector("img")!.getBoundingClientRect(),
+                );
+              }}
+            >
+              <small>{pad(i + 1)}</small>
+              <div>
+                <Print
+                  photo={p}
+                  lazy={i > 5}
+                  sizes="(max-width:850px) 48vw, 36vw"
+                />
               </div>
-            ))}
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {displayImages.map((image, index) => (
-              <GalleryCard
-                key={image.id}
-                image={image}
-                onClick={() => handleImageClick(index)}
-              />
-            ))}
-          </div>
-        )}
-
-        <Lightbox
-          images={displayImages}
-          currentIndex={currentImageIndex}
-          isOpen={lightboxOpen}
-          onClose={() => setLightboxOpen(false)}
-          onNext={handleNext}
-          onPrev={handlePrev}
-        />
-      </div>
-    </section>
-  );
-};
-
-const GalleryCard = ({
-  image,
-  onClick,
-}: {
-  image: GalleryImage;
-  onClick: () => void;
-}) => {
-  const { t } = useLanguage();
-
-  return (
-    <motion.div
-      initial={{ opacity: 0, scale: 0.9 }}
-      whileInView={{ opacity: 1, scale: 1 }}
-      transition={{ duration: 0.5 }}
-      viewport={{ once: false, margin: "-100px" }}
-      // whileHover={{ y: -5 }}
-      onClick={onClick}
-      className="group cursor-pointer"
-    >
-      <div className="relative overflow-hidden rounded-2xl bg-white/5 border border-white/10 hover:border-white/30 transition-all duration-300">
-        <div className="relative h-64 overflow-hidden">
-          <img
-            src={image.src}
-            alt={image.title}
-            className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-            loading="lazy"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-
-          <div className="absolute bottom-0 left-0 right-0 p-4 transform translate-y-full group-hover:translate-y-0 transition-transform duration-300">
-            <div className="flex items-center gap-2 text-white text-sm">
-              <Calendar className="w-4 h-4" />
-              <span>{image.year}</span>
-            </div>
-          </div>
+              <span>{p.title}</span>
+              <time>{p.year}</time>
+              <Maximize2 size={18} />
+            </motion.button>
+          ))}
         </div>
-
-        <div className="p-4">
-          <h3 className="text-white font-semibold notranslate">{image.title}</h3>
-          <div className="flex items-center gap-2 mt-2">
-            <ImageIcon className="w-4 h-4 text-gray-400" />
-            <span className="text-gray-400 text-sm">{t("gallery_click_to_view")}</span>
-          </div>
-        </div>
-      </div>
-    </motion.div>
+      )}
+    </div>
   );
-};
-
-export default Gallery;
+}

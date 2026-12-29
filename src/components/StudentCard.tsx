@@ -1,4 +1,5 @@
 "use client";
+import { isHomeroomTeacher } from "@/lib/studentRole";
 
 import { motion } from "framer-motion";
 import { User, Crown, Star, FileText, Calculator, GraduationCap } from "lucide-react";
@@ -52,15 +53,15 @@ const StudentCard = ({ student, onClick, index }: StudentCardProps) => {
     }
   };
 
-  const roleBadge = getRoleBadge(student.role, student.is_teacher);
+  const roleBadge = getRoleBadge(student.role, isHomeroomTeacher(student));
 
   return (
     <motion.div
       initial={{ opacity: 0, y: 30 }}
       whileInView={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, delay: index * 0.05 }}
-      viewport={{ once: false, margin: "-100px" }}
-      onClick={onClick}
+      transition={{ duration: 0.5, delay: (index % 4) * 0.04 }}
+      viewport={{ once:true, margin:"0px" }}
+      role="button" tabIndex={0} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();onClick()}}} onClick={onClick}
       className="group cursor-pointer relative"
     >
       <div className="bg-gradient-to-br from-white/5 to-white/10 rounded-2xl overflow-hidden border border-white/10 hover:border-white/30 transition-all duration-300 backdrop-blur-sm notranslate">

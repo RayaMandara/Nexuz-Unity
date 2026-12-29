@@ -1,0 +1,242 @@
+.postcard {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  overflow: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: safe center;
+  justify-items: center;
+  padding: max(48px, env(safe-area-inset-top)) 6vw
+    max(48px, env(safe-area-inset-bottom));
+  background:
+    radial-gradient(ellipse 50% 75% at 28% 48%, var(--deep), transparent),
+    var(--ink);
+  color: var(--paper);
+  font: 500 15px/1.4 Manrope;
+}
+.card-close {
+  position: fixed;
+  z-index: 1;
+  top: max(16px, env(safe-area-inset-top));
+  right: var(--gutter);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--surface);
+}
+.card-close:hover {
+  background: var(--deep);
+}
+.card-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(36px, 7vw, 120px);
+  width: min(100%, 1080px);
+}
+.card-proof {
+  position: relative;
+  width: min(100%, 65dvh);
+  aspect-ratio: 4/5;
+  justify-self: center;
+  background: var(--surface);
+  box-shadow:
+    0 24px 68px #0006,
+    0 0 0 1px var(--line);
+  animation: card-print 0.45s var(--ease) both;
+}
+@keyframes card-print {
+  from {
+    opacity: 0;
+    transform: translateY(10px) rotate(-1deg);
+  }
+}
+.card-proof canvas {
+  width: 100%;
+  height: auto;
+}
+.card-proof span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.card-editor {
+  display: grid;
+  gap: clamp(16px, 3vh, 28px);
+  min-width: 0;
+}
+.card-editor h2 {
+  font: clamp(42px, 5.15vw, 74px)/1.07 Instrument;
+  letter-spacing: -0.035em;
+}
+.card-editor em {
+  color: var(--ice);
+}
+.card-styles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.card-styles button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 1px solid var(--line);
+  padding: 10px 4px;
+  border-radius: 9px;
+  color: var(--muted);
+  font-size: 14px;
+  transition: background 0.22s;
+}
+.card-styles button:hover {
+  background: var(--surface);
+}
+.card-styles button[aria-pressed="true"] {
+  background: var(--deep);
+  border-color: var(--ice);
+  color: var(--paper);
+}
+.card-styles canvas {
+  width: 32px;
+  height: 40px;
+}
+.card-editor label {
+  display: grid;
+  gap: 8px;
+  font-weight: 650;
+  font-size: 14px;
+}
+.card-editor label span {
+  display: flex;
+  justify-content: space-between;
+}
+.card-editor small {
+  color: var(--ice);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.card-editor :is(input, textarea) {
+  width: 100%;
+  min-width: 0;
+  padding: 12px 14px;
+  resize: none;
+  background: color-mix(in srgb, var(--surface) 66%, transparent);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font: 500 16px/1.5 Manrope;
+  color: var(--paper);
+}
+.card-save {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: var(--blue);
+  border-radius: 40px;
+  min-height: 50px;
+  font-weight: 700;
+}
+.card-save:hover:enabled {
+  background: color-mix(in srgb, var(--blue) 85%, var(--ice));
+}
+@media (max-width: 960px) {
+  .card-styles {
+    gap: 6px;
+  }
+  .card-styles button {
+    gap: 6px;
+    font-size: 13px;
+  }
+  .card-styles canvas {
+    width: 24px;
+    height: 30px;
+  }
+}
+@media (max-width: 740px), (max-aspect-ratio: 4/5) {
+  .postcard {
+    background:
+      radial-gradient(ellipse 85% 48% at 50% 22%, var(--deep), transparent),
+      var(--ink);
+    padding: max(22px, env(safe-area-inset-top)) var(--gutter)
+      max(22px, env(safe-area-inset-bottom));
+  }
+  .card-layout {
+    grid-template-columns: minmax(0, 1fr);
+    width: min(100%, 480px);
+    gap: 22px;
+  }
+  .card-proof {
+    width: min(78%, max(212px, calc((100svh - 455px) * 0.8)));
+  }
+  .card-editor {
+    gap: 14px;
+  }
+  .card-editor h2 {
+    font-size: clamp(34px, 9vw, 48px);
+    text-align: center;
+  }
+  .card-editor label {
+    gap: 5px;
+  }
+  .card-editor :is(input, textarea) {
+    padding: 9px 12px;
+  }
+  .card-styles button {
+    padding: 8px 2px;
+  }
+  .card-close {
+    right: 10px;
+    top: max(10px, env(safe-area-inset-top));
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .card-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 1fr);
+    gap: 20px;
+  }
+  .card-proof {
+    position: sticky;
+    top: 12px;
+    align-self: start;
+    width: min(100%, 65dvh);
+  }
+  .card-editor {
+    gap: 12px;
+  }
+  .card-editor h2 {
+    font-size: 36px;
+  }
+}
+
+@media (max-height: 740px) and (orientation: portrait) {
+  .postcard {
+    padding-block: max(12px, env(safe-area-inset-top))
+      max(12px, env(safe-area-inset-bottom));
+  }
+  .card-editor {
+    gap: 10px;
+  }
+  .card-layout {
+    gap: 14px;
+  }
+  .card-editor h2 {
+    font-size: 32px;
+  }
+  .card-proof {
+    width: min(74%, max(155px, calc((100svh - 405px) * 0.8)));
+  }
+  .card-editor textarea {
+    height: 76px;
+    line-height: 1.35;
+    padding-block: 5px;
+  }
+  .card-save {
+    min-height: 44px;
+  }
+}

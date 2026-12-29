@@ -1,163 +1,239 @@
 "use client";
-
-import { useRef, useState, useEffect } from "react";
-import { motion, useInView } from "framer-motion";
+import { useEffect, useRef, useState } from "react";
+import { motion, useScroll, useTransform } from "framer-motion";
+import { ArrowDown, ArrowUp, Maximize2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
-import { Calendar } from "lucide-react";
-import { useLanguage } from "../context/LanguageContext";
+import { useLanguage } from "@/context/LanguageContext";
+import { Print, pad, type Photo } from "./Orbit";
+import "./story.css";
 
-interface TimelineEvent {
+type Entry = {
   id: number;
   year: string;
+  date: string;
   title: string;
   description: string;
-  icon: string;
-  date: string;
-}
-
-const Timeline = () => {
-  const { t, language } = useLanguage();
-  const [timelineEvents, setTimelineEvents] = useState<TimelineEvent[]>([]);
-  const [loading, setLoading] = useState(true);
-  const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, margin: "-100px" });
-
-  useEffect(() => {
-    fetchTimeline();
-
-    const subscription = supabase
-      .channel('timeline-channel')
-      .on('postgres_changes', 
-        { event: '*', schema: 'public', table: 'timeline' }, 
-        () => fetchTimeline()
-      )
-      .subscribe();
-
-    return () => {
-      subscription.unsubscribe();
-    };
-  }, []);
-
-  const fetchTimeline = async () => {
-    const { data, error } = await supabase
-      .from('timeline')
-      .select('*')
-      .order('id', { ascending: true });
-    
-    if (error) {
-      console.error('Error fetching timeline:', error);
-    } else {
-      setTimelineEvents(data || []);
-    }
-    setLoading(false);
-  };
-
-  // Fungsi untuk mendapatkan terjemahan berdasarkan judul asli
-  const getTranslatedTimeline = (event: TimelineEvent) => {
-    const timelineData = t("timeline_data");
-    
-    // Cari terjemahan berdasarkan judul asli (Indonesia)
-    if (timelineData && typeof timelineData === 'object') {
-      const translated = timelineData[event.title];
-      if (translated) {
-        return {
-          title: translated.title || event.title,
-          description: translated.description || event.description,
-          date: translated.date || event.date
-        };
-      }
-    }
-    
-    // Jika tidak ada terjemahan, gunakan data asli
-    return {
-      title: event.title,
-      description: event.description,
-      date: event.date
-    };
-  };
-
-  if (loading) {
-    return (
-      <section id="timeline" className="py-24 px-6 bg-black">
-        <div className="container mx-auto max-w-5xl text-center">
-          <div className="text-gray-400">{t("timeline_loading")}</div>
-        </div>
-      </section>
-    );
-  }
-
-  return (
-    <section id="timeline" className="py-24 px-6 bg-black">
-      <div className="container mx-auto max-w-5xl">
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          viewport={{ once: false, margin: "-100px" }}
-          className="text-center mb-16"
-        >
-          <h2 className="text-4xl md:text-5xl font-bold tracking-tighter mb-4">
-            {t("timeline_title")}
-          </h2>
-          <div className="w-20 h-0.5 bg-white mx-auto mb-6" />
-          <p className="text-gray-400 max-w-2xl mx-auto">
-            {t("timeline_subtitle")}
-          </p>
-        </motion.div>
-
-        {timelineEvents.length === 0 ? (
-          <div className="text-center py-12 text-gray-400">
-            {t("timeline_no_data")}
-          </div>
-        ) : (
-          <div ref={ref} className="relative">
-            <div className="absolute left-4 md:left-1/2 top-0 bottom-0 w-0.5 bg-white/20 transform -translate-x-1/2" />
-
-            {timelineEvents.map((event, index) => {
-              const translated = getTranslatedTimeline(event);
-              
-              return (
-                <motion.div
-                  key={event.id}
-                  initial={{ opacity: 0, x: index % 2 === 0 ? -50 : 50 }}
-                  whileInView={{ opacity: 1, x: 0 }}
-                  transition={{ duration: 0.6, delay: index * 0.1 }}
-                  viewport={{ once: true, margin: "-50px" }}
-                  className={`relative flex flex-col md:flex-row gap-6 mb-12 ${
-                    index % 2 === 0 ? "md:flex-row" : "md:flex-row-reverse"
-                  }`}
-                >
-                  <div className="absolute left-4 md:left-1/2 w-4 h-4 bg-white rounded-full transform -translate-x-1/2 z-10">
-                    <div className="absolute inset-0 bg-white rounded-full animate-ping opacity-40" />
-                  </div>
-
-                  <div className={`w-full md:w-1/2 ${index % 2 === 0 ? "md:pr-12" : "md:pl-12"}`}>
-                    <div className="bg-gradient-to-br from-white/5 to-white/10 rounded-2xl p-6 border border-white/10 hover:border-white/30 transition-all duration-300 backdrop-blur-sm">
-                      <div className="inline-flex items-center gap-2 bg-white/20 px-3 py-1 rounded-full text-sm mb-4">
-                        <Calendar className="w-4 h-4" />
-                        <span>{translated.date}</span>
-                      </div>
-
-                      <h3 className="text-2xl font-bold text-white mb-2 flex items-center gap-2">
-                        <span className="text-3xl">{event.icon}</span>
-                        {translated.title}
-                      </h3>
-
-                      <p className="text-gray-400 text-sm mb-3 notranslate">{event.year}</p>
-
-                      <p className="text-gray-300 leading-relaxed whitespace-pre-line">
-                        {translated.description}
-                      </p>
-                    </div>
-                  </div>
-                </motion.div>
-              );
-            })}
-          </div>
-        )}
-      </div>
-    </section>
-  );
+};
+type Props = {
+  album: Photo[];
+  pending: boolean;
+  quiet: boolean;
+  open: (photo: Photo, origin: DOMRect) => void;
 };
 
-export default Timeline;
+const memories: Record<string, [string, string]> = {
+  "2024": [
+    "Kapan, ya, kita mulai hafal suara ketawa masing-masing?",
+    "Back then we had to ask each other’s names. Now a laugh is enough.",
+  ],
+  "2025": [
+    "Di antara semua foto perjalanan ini, aku paling ingat suara kita di jalan pulang.",
+    "Of all the things we saw on those trips, what I remember most is how we sounded on the way home.",
+  ],
+  "2026": [
+    "Lucu, ya. Dulu kita cari tempat bagus buat foto. Sekarang, yang paling ingin kusimpan justru kelas kita.",
+    "We used to look for beautiful places to take pictures. Now the place I most want to remember is our classroom.",
+  ],
+};
+
+export default function Timeline({ album, pending, quiet, open }: Props) {
+  const { t, language } = useLanguage();
+  const en = language === "en";
+  const [events, setEvents] = useState<Entry[]>([]);
+  const [failed, setFailed] = useState(false);
+  const story = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: story,
+    offset: ["start start", "end end"],
+  });
+  const zoom = useTransform(scrollYProgress, [0, 0.18], [1, 1.035]);
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      const { data, error } = await supabase
+        .from("timeline")
+        .select("*")
+        .order("id");
+      if (!active) return;
+      setFailed(!!error);
+      if (data) setEvents(data);
+    }
+    void load();
+    const subscription = supabase
+      .channel("timeline-channel")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "timeline" },
+        load,
+      )
+      .subscribe();
+    return () => {
+      active = false;
+      void subscription.unsubscribe();
+    };
+  }, []);
+  const photos = album.slice(1);
+  const intro =
+    photos.find((p) => p.title.toLowerCase() === "the beginning") ??
+    photos[0] ??
+    album[0];
+  const years = Array.from(
+    new Set([...photos, ...events].map((item) => String(item.year))),
+  ).sort();
+  const translated = t("timeline_data");
+  const reveal = quiet
+    ? {}
+    : {
+        initial: { opacity: 0, y: 30 },
+        whileInView: { opacity: 1, y: 0 },
+        viewport: { once: true, amount: 0.1 },
+        transition: { duration: 0.65 },
+      };
+  function jump(target: HTMLElement | null) {
+    target?.scrollIntoView({
+      behavior: quiet ? "instant" : "smooth",
+      block: "start",
+    });
+  }
+  return (
+    <article className="school-story" ref={story}>
+      <motion.div
+        className="story-progress"
+        aria-hidden
+        style={{ scaleX: scrollYProgress }}
+      />
+      <header className="story-overture">
+        <button
+          className="story-panorama"
+          disabled={pending}
+          aria-label={(en ? "View photo: " : "Buka foto ") + intro.title}
+          onClick={(e) => open(intro, e.currentTarget.getBoundingClientRect())}
+        >
+          <div className="story-halo" aria-hidden>
+            <Print photo={intro} />
+          </div>
+          <motion.div style={{ scale: quiet ? 1 : zoom }}>
+            <Print photo={intro} sizes="100vw" />
+          </motion.div>
+          <span>
+            <Maximize2 size={16} />
+            {intro.title}
+          </span>
+        </button>
+        <div className="story-intro">
+          <small>
+            NEXUZ UNITY <i /> 2024 — 2027
+          </small>
+          <h1>
+            {en ? "Our" : "Cerita"} <em>{en ? "story." : "kita."}</em>
+          </h1>
+          <p>
+            {en
+              ? "We walked into that room as strangers. Somewhere along the way, we started saving each other seats."
+              : "Dulu kita masih saling tanya nama. Lama-lama, satu bangku kosong saja bikin kelas terasa beda."}
+          </p>
+        </div>
+        <button
+          className="story-scroll"
+          onClick={() =>
+            jump(story.current?.querySelector(".story-year,.story-end") ?? null)
+          }
+        >
+          {en ? "Start here" : "Mulai dari awal"} <ArrowDown size={18} />
+        </button>
+      </header>
+      {failed && (
+        <p role="alert">
+          {en
+            ? "The timeline could not load."
+            : "Catatan perjalanan belum bisa dimuat."}
+        </p>
+      )}
+      {years.map((year, index) => {
+        const entries = events.filter((e) => String(e.year) === year);
+        const frames = photos.filter(
+          (p) => String(p.year) === year && p !== intro,
+        );
+        return (
+          <div className="story-year" key={year}>
+            <div className="story-year-label">
+              <small>
+                {en ? "Chapter" : "Bab"} {pad(index + 1)} <i /> RPL
+              </small>
+              <h2>
+                {year.slice(0, 2)}
+                <em>{year.slice(2)}</em>
+              </h2>
+              {memories[year] && <p>{memories[year][en ? 1 : 0]}</p>}
+            </div>
+            <div className="story-archive">
+              {entries.map((entry) => {
+                const copy =
+                  language !== "id" &&
+                  typeof translated === "object" &&
+                  translated?.[entry.title];
+                return (
+                  <motion.div
+                    className="story-entry"
+                    key={entry.id}
+                    {...reveal}
+                  >
+                    <time>{(copy && copy.date) || entry.date}</time>
+                    <h3>{(copy && copy.title) || entry.title}</h3>
+                    <p>{(copy && copy.description) || entry.description}</p>
+                  </motion.div>
+                );
+              })}
+              <div className="story-frames">
+                {frames.map((photo, i) => (
+                  <motion.button
+                    key={photo.id}
+                    {...reveal}
+                    onClick={(e) =>
+                      open(photo, e.currentTarget.getBoundingClientRect())
+                    }
+                  >
+                    <div>
+                      <Print
+                        photo={photo}
+                        sizes="(max-width:740px) 92vw, 54vw"
+                      />
+                      <Maximize2 size={19} />
+                    </div>
+                    <span>
+                      <small>{pad(i + 1)}</small>
+                      {photo.title}
+                    </span>
+                    {photo.description && <p>{photo.description}</p>}
+                  </motion.button>
+                ))}
+              </div>
+            </div>
+          </div>
+        );
+      })}
+      <footer className="story-end">
+        <small>
+          NEXUZ UNITY <i /> 2027
+        </small>
+        <motion.h2 {...reveal}>
+          {en ? "When we meet" : "Kalau nanti"}{" "}
+          <em>{en ? "again." : "ketemu lagi."}</em>
+        </motion.h2>
+        <p>
+          {en
+            ? "Call me by the name you used in class. Just for a moment, I want to feel like I’m sitting next to you again."
+            : "Panggil aku seperti dulu, waktu kalian teriak dari ujung kelas. Biar sebentar saja, rasanya kita sebangku lagi."}
+        </p>
+        <button
+          onClick={() =>
+            window.scrollTo({ top: 0, behavior: quiet ? "instant" : "smooth" })
+          }
+        >
+          <ArrowUp size={16} />
+          {en ? "Back to the beginning" : "Kembali ke awal"}
+        </button>
+      </footer>
+    </article>
+  );
+}

@@ -30,8 +30,17 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
+# Local credentials and environment files
 .env*
+*.key
+*.p12
+*.pfx
+*.jks
+*.private
+*.log
+.npmrc
+supabase/.temp/
+supabase/.branches/
 
 # vercel
 .vercel
@@ -40,7 +49,5 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# environment variables
-.env
-.env.local
-.env.production
+# Local source copy. The site uses public/LAST-BELL.mp3.
+/LAST-BELL.mp3

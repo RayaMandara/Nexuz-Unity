@@ -1,16 +1,15 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import Image from "next/image";
+import { Shuffle } from "lucide-react";
+import { useState } from "react";
 import { motion } from "framer-motion";
-import { supabase } from "@/lib/supabase";
-import StudentCard from "./StudentCard";
+
 import StudentModal from "./StudentModal";
-import { Crown, Users, UsersRound } from "lucide-react";
-import { CardSkeleton } from "@/components/Skeleton";
-import FlyingEmoji from "./FlyingEmoji";
+
 import { useLanguage } from "../context/LanguageContext";
 
-interface Student {
+export interface Student {
   id: number;
   name: string;
   nickname: string;
@@ -28,233 +27,145 @@ interface Student {
   enable_sad_emoji?: boolean;
 }
 
-interface FlyingEmojiType {
-  id: number;
-  emoji: string;
-  x: number;
-  y: number;
-}
-
-const StudentList = () => {
-  const { t } = useLanguage();
-  const [students, setStudents] = useState<Student[]>([]);
-  const [maleStudents, setMaleStudents] = useState<Student[]>([]);
-  const [femaleStudents, setFemaleStudents] = useState<Student[]>([]);
-  const [teacher, setTeacher] = useState<Student | null>(null);
-  const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [flyingEmojis, setFlyingEmojis] = useState<FlyingEmojiType[]>([]);
-  const [isGrayscale, setIsGrayscale] = useState(false);
-
-  const sadEmojis = ["🕊️", "🥀"];
-
-  useEffect(() => {
-    fetchStudents();
-  }, []);
-
-  // Efek grayscale ke seluruh halaman
-  useEffect(() => {
-    if (isGrayscale) {
-      document.documentElement.style.filter = "grayscale(100%)";
-      document.documentElement.style.transition = "filter 0.8s ease";
-    } else {
-      document.documentElement.style.filter = "grayscale(0%)";
-      document.documentElement.style.transition = "filter 0.8s ease";
+const StudentList = ({
+  roster,
+  quiet,
+}: {
+  roster: Student[];
+  quiet: boolean;
+}) => {
+  const [order, reorder] = useState<Student[]>([]);
+  const group = order.length ? order : roster;
+  const [peek, preview] = useState<Student | null>(null);
+  function shuffle() {
+    const deck = [...group];
+    for (let i = deck.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [deck[j], deck[i]] = [deck[i], deck[j]];
     }
-  }, [isGrayscale]);
-
-  const fetchStudents = async () => {
-    const { data, error } = await supabase
-      .from('students')
-      .select('*')
-      .order('id', { ascending: true });
-    
-    if (error) {
-      console.error('Error fetching students:', error);
-    } else {
-      const teacherData = data?.find(s => s.is_teacher === true) || null;
-      const studentsData = data?.filter(s => s.is_teacher !== true) || [];
-      
-      const males = studentsData.filter(s => s.gender === 'L' || !s.gender);
-      const females = studentsData.filter(s => s.gender === 'P');
-      
-      setTeacher(teacherData);
-      setMaleStudents(males);
-      setFemaleStudents(females);
-      setStudents(studentsData);
-    }
-    setLoading(false);
-  };
-
-  const handleStudentClick = (student: Student) => {
-    setSelectedStudent(student);
-    setIsModalOpen(true);
-    
-    if (student.enable_sad_emoji) {
-      setIsGrayscale(true);
-      spawnFlyingEmojis();
-    }
-  };
-
-  const handleCloseModal = () => {
-    setIsModalOpen(false);
-    setIsGrayscale(false);
-    setTimeout(() => setSelectedStudent(null), 300);
-  };
-
-  const spawnFlyingEmojis = () => {
-    const emojiCount = 10;
-    const newEmojis: FlyingEmojiType[] = [];
-    
-    for (let i = 0; i < emojiCount; i++) {
-      const randomEmoji = sadEmojis[Math.floor(Math.random() * sadEmojis.length)];
-      const x = 50 + Math.random() * (window.innerWidth - 100);
-      const y = 50 + Math.random() * (window.innerHeight * 0.5);
-      
-      newEmojis.push({
-        id: Date.now() + i + Math.random(),
-        emoji: randomEmoji,
-        x,
-        y,
-      });
-    }
-    
-    setFlyingEmojis(prev => [...prev, ...newEmojis]);
-  };
-
-  const removeFlyingEmoji = (id: number) => {
-    setFlyingEmojis(prev => prev.filter(e => e.id !== id));
-  };
-
-  if (loading) {
-    return (
-      <section id="siswa" className="py-24 px-6 bg-black">
-        <div className="container mx-auto max-w-7xl">
-          <div className="text-center mb-12">
-            <h2 className="text-4xl md:text-5xl font-bold tracking-tighter mb-4">
-              {t("students_title")}
-            </h2>
-            <div className="w-20 h-0.5 bg-white mx-auto mb-6" />
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 md:gap-6">
-            {[...Array(10)].map((_, i) => (
-              <CardSkeleton key={i} />
-            ))}
-          </div>
-        </div>
-      </section>
-    );
+    reorder(deck);
   }
+  const { t, language } = useLanguage();
+  const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
 
   return (
-    <section id="siswa" className="py-24 px-4 md:px-6 bg-black">
-      <div className="container mx-auto max-w-7xl">
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          viewport={{ once: false, margin: "-100px" }}
-          className="text-center mb-12"
-        >
-          <h2 className="text-4xl md:text-5xl font-bold tracking-tighter mb-4">
-            {t("students_title")}
-          </h2>
-          <div className="w-20 h-0.5 bg-white mx-auto mb-6" />
-          <p className="text-gray-400 max-w-2xl mx-auto text-sm md:text-base">
-            {t("students_subtitle")}
-          </p>
-        </motion.div>
-
-        {/* Wali Kelas Section */}
-        {teacher && (
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.2 }}
-            viewport={{ once: false, margin: "-100px" }}
-            className="mb-16"
-          >
-            <div className="flex items-center justify-center gap-2 mb-6">
-              <Crown className="w-5 h-5 text-yellow-400" />
-              <h3 className="text-2xl font-semibold text-white">{t("students_homeroom")}</h3>
-              <Crown className="w-5 h-5 text-yellow-400" />
+    <section id="siswa" className="cast-page">
+      <div>
+        {group.length ? (
+          <div className="class-wall">
+            <div className="wall-center">
+              <small className="edition">
+                Nexuz Unity <i /> 2024 — 2027
+              </small>
+              <div className="wall-title">
+                <motion.h1
+                  key={peek?.id ?? "class"}
+                  initial={quiet ? false : { opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                >
+                  {peek ? (
+                    peek.nickname || peek.name
+                  ) : language === "en" ? (
+                    <>
+                      Our <em>Class</em>
+                    </>
+                  ) : (
+                    <>
+                      Satu <em>Kelas</em>
+                    </>
+                  )}
+                </motion.h1>
+                <svg viewBox="0 0 360 30" aria-hidden>
+                  <path
+                    d="M6 23 Q105 -4 351 10 Q215 8 150 25"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </div>
+              <p>
+                {peek
+                  ? peek.quote
+                    ? "“" + peek.quote + "”"
+                    : peek.name
+                  : language === "en"
+                    ? "Pick a face to open their profile."
+                    : "Masih ingat siapa yang duduk di sebelahmu?"}
+              </p>
+              <div className="wall-tools">
+                <button onClick={shuffle}>
+                  <Shuffle size={16} />
+                  {language === "en" ? "Shuffle" : "Acak posisi"}
+                </button>
+              </div>
             </div>
-            <div className="max-w-md mx-auto">
-              <StudentCard
-                student={teacher}
-                onClick={() => handleStudentClick(teacher)}
-                index={0}
-              />
-            </div>
-          </motion.div>
-        )}
-
-        {/* Siswa Putra */}
-        {maleStudents.length > 0 && (
-          <div className="mb-12">
-            <div className="flex items-center justify-center gap-2 mb-6">
-              <Users className="w-5 h-5 text-blue-400" />
-              <h3 className="text-2xl font-semibold text-white">{t("students_boys")}</h3>
-              <Users className="w-5 h-5 text-blue-400" />
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 md:gap-6">
-              {maleStudents.map((student, index) => (
-                <StudentCard
-                  key={student.id}
-                  student={student}
-                  onClick={() => handleStudentClick(student)}
-                  index={index}
-                />
-              ))}
-            </div>
+            {group.map((s, i) => (
+              <motion.button
+                layout={quiet ? false : "position"}
+                key={s.id}
+                className="snapshot"
+                initial={quiet ? false : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{
+                  delay: Math.min(i, 12) * 0.016,
+                  layout: { type: "spring", stiffness: 90, damping: 17 },
+                }}
+                onPointerEnter={(e) => {
+                  if (e.pointerType === "mouse") preview(s);
+                }}
+                onPointerLeave={() => preview(null)}
+                onFocus={(e) => {
+                  if (e.target.matches(":focus-visible")) preview(s);
+                }}
+                onBlur={() => preview(null)}
+                onClick={() => setSelectedStudent(s)}
+                aria-label={s.name}
+              >
+                <span
+                  style={{
+                    rotate:
+                      [-4, 3, -2, 4, -3, 2, -4, 3, 4, -2, 4, -2][i % 12] +
+                      "deg",
+                  }}
+                >
+                  <Image
+                    unoptimized
+                    width={320}
+                    height={340}
+                    src={s.photo}
+                    alt=""
+                    style={{
+                      objectPosition:
+                        (s.image_position_x ?? 50) +
+                        "% " +
+                        (s.image_position_y ?? 50) +
+                        "%",
+                    }}
+                  />
+                  <b
+                    style={{
+                      fontSize:
+                        Math.max(
+                          13,
+                          Math.min(18, 180 / (s.nickname || s.name).length),
+                        ) + "cqi",
+                    }}
+                  >
+                    {s.nickname || s.name}
+                  </b>
+                </span>
+              </motion.button>
+            ))}
           </div>
+        ) : (
+          <p>{t("students_no_data")}</p>
         )}
-
-        {/* Siswi Putri */}
-        {femaleStudents.length > 0 && (
-          <div>
-            <div className="flex items-center justify-center gap-2 mb-6">
-              <UsersRound className="w-5 h-5 text-pink-400" />
-              <h3 className="text-2xl font-semibold text-white">{t("students_girls")}</h3>
-              <UsersRound className="w-5 h-5 text-pink-400" />
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 md:gap-6">
-              {femaleStudents.map((student, index) => (
-                <StudentCard
-                  key={student.id}
-                  student={student}
-                  onClick={() => handleStudentClick(student)}
-                  index={index}
-                />
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Jika tidak ada siswa sama sekali */}
-        {maleStudents.length === 0 && femaleStudents.length === 0 && (
-          <div className="text-center py-12 text-gray-400">
-            {t("students_no_data")}
-          </div>
-        )}
-
         <StudentModal
           student={selectedStudent}
-          isOpen={isModalOpen}
-          onClose={handleCloseModal}
+          onClose={() => setSelectedStudent(null)}
         />
-
-        {/* Flying Emojis */}
-        {flyingEmojis.map((item) => (
-          <FlyingEmoji
-            key={item.id}
-            emoji={item.emoji}
-            x={item.x}
-            y={item.y}
-            onComplete={() => removeFlyingEmoji(item.id)}
-          />
-        ))}
       </div>
     </section>
   );

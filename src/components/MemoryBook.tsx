@@ -1,9 +1,24 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import {
+  type CSSProperties,
+  useRef,
+  useState,
+  useEffect,
+  useMemo,
+} from "react";
+import "./book.css";
 import { supabase } from "@/lib/supabase";
-import { Send, Calendar, User, Heart } from "lucide-react";
+import { Print, type Photo, pad } from "./Orbit";
+import {
+  Send,
+  ArrowLeft,
+  ArrowRight,
+  BookOpen,
+  ChevronsRight,
+  PenLine,
+  X,
+} from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
 
 interface Memory {
@@ -14,8 +29,62 @@ interface Memory {
   avatar: string;
 }
 
-const MemoryBook = () => {
-  const { t } = useLanguage();
+// Preserve the full message and break at word boundaries when possible.
+function paginate(memory: Memory) {
+  const parts: Memory[] = [];
+  let part = "",
+    units = 0;
+  for (const token of memory.message.split(/(\s+)/u)) {
+    const length = Array.from(token).length;
+    if (units + length > 150 && length <= 150 && token.trim() && part.trim()) {
+      parts.push({ ...memory, message: part.trim() });
+      part = "";
+      units = 0;
+    }
+    for (const char of token) {
+      const cost = char === "\n" ? 19 : 1;
+      if (units + cost > 150) {
+        if (part.trim()) parts.push({ ...memory, message: part.trim() });
+        part = "";
+        units = 0;
+      }
+      part += char;
+      units += cost;
+    }
+  }
+  if (part.trim() || !parts.length)
+    parts.push({ ...memory, message: part.trim() });
+  return parts;
+}
+// Measure the actual font and available space, including on rotation.
+function fitText(el: HTMLDivElement | null) {
+  if (!el) return;
+  const resize = () => {
+    const content = el.firstElementChild as HTMLElement;
+    if (!content || !el.clientHeight) return;
+    content.style.transform = "";
+    const ratio = Math.min(1, el.clientHeight / content.offsetHeight);
+    content.style.transform = "scale(" + ratio + ")";
+  };
+  const observer = new ResizeObserver(resize);
+  observer.observe(el);
+  observer.observe(el.firstElementChild!);
+  resize();
+  return () => observer.disconnect();
+}
+type Flip =
+  "closed" | "opening" | "open" | "ending" | "next" | "prev" | "closing";
+const MemoryBook = ({ album, quiet }: { album: Photo[]; quiet: boolean }) => {
+  const [phase, setPhase] = useState<Flip>("closed");
+  const [target, setTarget] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const reader = useRef<HTMLDivElement>(null);
+
+  const [page, turn] = useState(0);
+  const [writing, write] = useState(false);
+  const { t, language } = useLanguage();
   const [memories, setMemories] = useState<Memory[]>([]);
   const [name, setName] = useState("");
   const [message, setMessage] = useState("");
@@ -23,203 +92,423 @@ const MemoryBook = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetchMemories();
+    let live = true;
+    supabase
+      .from("memories")
+      .select("*")
+      .order("id", { ascending: false })
+      .then(({ data, error }) => {
+        if (!live) return;
+        setFailed(!!error);
+        setMemories(data || []);
+        setLoading(false);
+      });
+    return () => {
+      live = false;
+    };
   }, []);
-
-  const fetchMemories = async () => {
-    const { data, error } = await supabase
-      .from('memories')
-      .select('*')
-      .order('id', { ascending: false });
-    
-    if (error) {
-      console.error('Error fetching memories:', error);
-    } else {
-      setMemories(data || []);
-    }
-    setLoading(false);
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !message.trim()) return;
 
     setIsSubmitting(true);
-    
+
     const newMemory = {
       id: Date.now(),
       name: name.trim(),
       message: message.trim(),
       date: new Date().toISOString().split("T")[0],
-      avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${name.trim()}`
+      avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${name.trim()}`,
     };
 
-    const { error } = await supabase.from('memories').insert([newMemory]);
-    
+    const { error } = await supabase.from("memories").insert([newMemory]);
+
     if (error) {
       alert(t("memory_send_error").replace("{error}", error.message));
     } else {
-      await fetchMemories();
+      setMemories((previous) => [newMemory, ...previous]);
       setName("");
       setMessage("");
+      turn(0);
+      write(false);
     }
     setIsSubmitting(false);
   };
 
-  if (loading) {
-    return (
-      <section id="kenangan" className="py-24 px-6 bg-black">
-        <div className="container mx-auto max-w-6xl text-center">
-          <div className="text-gray-400">{t("memory_loading")}</div>
-        </div>
-      </section>
-    );
+  const en = language === "en";
+
+  const sheets = useMemo(() => memories.flatMap(paginate), [memories]);
+  const end = sheets.length;
+  const ending = phase === "ending";
+  const closed = phase === "closed",
+    opened = phase === "open",
+    shutting = phase === "closing";
+  const flipping = ending || phase === "next" || phase === "prev";
+  const busy = !closed && !opened;
+  const isEnd = page === end;
+  const forward = ending || phase === "next";
+  const left = flipping && !forward ? target : page;
+  const right = flipping && forward ? target : page;
+
+  function finish() {
+    if (shutting) {
+      turn(0);
+      setPhase("closed");
+      requestAnimationFrame(() =>
+        trigger.current?.focus({ preventScroll: true }),
+      );
+    } else {
+      if (flipping) turn(target);
+      setPhase("open");
+      requestAnimationFrame(() =>
+        reader.current?.focus({ preventScroll: true }),
+      );
+    }
+  }
+  // A motion preference change can cancel the CSS animation mid-turn.
+  useEffect(() => {
+    if (!quiet || !busy) return;
+    const frame = requestAnimationFrame(() => {
+      turn(shutting ? 0 : flipping ? target : page);
+      setPhase(shutting ? "closed" : "open");
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [quiet, busy, shutting, flipping, target, page]);
+  function openBook() {
+    if (!closed || loading) return;
+    setPhase(quiet ? "open" : "opening");
+    if (quiet)
+      requestAnimationFrame(() =>
+        reader.current?.focus({ preventScroll: true }),
+      );
+  }
+  function closeBook() {
+    if (!opened || isSubmitting) return;
+    write(false);
+    if (quiet) {
+      turn(0);
+      setPhase("closed");
+      requestAnimationFrame(() =>
+        trigger.current?.focus({ preventScroll: true }),
+      );
+    } else setPhase("closing");
+  }
+  function go(to: number, jump = false) {
+    if (!opened || writing || to < 0 || to > end || to === page) return;
+    if (quiet) {
+      turn(to);
+      reader.current?.focus({ preventScroll: true });
+      return;
+    }
+    setTarget(to);
+    setPhase(jump ? "ending" : to > page ? "next" : "prev");
   }
 
-  return (
-    <section id="kenangan" className="py-24 px-6 bg-black">
-      <div className="container mx-auto max-w-6xl">
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          viewport={{ once: false, margin: "-100px" }}
-          className="text-center mb-12"
-        >
-          <h2 className="text-4xl md:text-5xl font-bold tracking-tighter mb-4">
-            {t("memory_title")}
-          </h2>
-          <div className="w-20 h-0.5 bg-white mx-auto mb-6" />
-          <p className="text-gray-400 max-w-2xl mx-auto">
-            {t("memory_subtitle")}
-          </p>
-        </motion.div>
-
-        <div className="grid md:grid-cols-2 gap-8">
-          {/* Form Input */}
-          <motion.div
-            initial={{ opacity: 0, x: -30 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.6 }}
-            viewport={{ once: false, margin: "-100px" }}
-            className="bg-gradient-to-br from-white/5 to-white/10 rounded-2xl p-6 border border-white/10"
-          >
-            <h3 className="text-xl font-semibold text-white mb-4 flex items-center gap-2">
-              <Heart className="w-5 h-5 text-red-400" />
-              {t("memory_write")}
-            </h3>
-            
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label className="block text-gray-400 text-sm mb-2">
-                  {t("memory_name")}
-                </label>
-                <div className="relative">
-                  <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                  <input
-                    type="text"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder={t("memory_name_placeholder")}
-                    className="w-full bg-white/10 border border-white/20 rounded-lg py-2 pl-10 pr-4 text-white placeholder-gray-500 focus:outline-none focus:border-white/50 transition-colors"
-                    required
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-gray-400 text-sm mb-2">
-                  {t("memory_message")}
-                </label>
-                <textarea
-                  value={message}
-                  onChange={(e) => setMessage(e.target.value)}
-                  placeholder={t("memory_message_placeholder")}
-                  rows={4}
-                  className="w-full bg-white/10 border border-white/20 rounded-lg py-2 px-4 text-white placeholder-gray-500 focus:outline-none focus:border-white/50 transition-colors resize-none"
-                  required
-                />
-              </div>
-
-              <motion.button
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                type="submit"
-                disabled={isSubmitting}
-                className="w-full bg-white text-black font-semibold py-2 rounded-lg hover:bg-gray-200 transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
-              >
-                {isSubmitting ? (
-                  t("memory_sending")
-                ) : (
-                  <>
-                    <Send className="w-4 h-4" />
-                    {t("memory_send")}
-                  </>
-                )}
-              </motion.button>
-            </form>
-          </motion.div>
-
-          {/* Daftar Pesan */}
-          <motion.div
-            initial={{ opacity: 0, x: 30 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.6 }}
-            viewport={{ once: false, margin: "-100px" }}
-            className="space-y-4 max-h-[500px] overflow-y-auto pr-2 custom-scroll"
-          >
-            {memories.length === 0 ? (
-              <div className="text-center py-8 text-gray-500">
-                {t("memory_empty")}
-              </div>
-            ) : (
-              memories.map((memory, index) => (
-                <motion.div
-                  key={memory.id}
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: index * 0.05 }}
-                  className="bg-white/5 rounded-xl p-4 border border-white/10 hover:border-white/20 transition-all"
-                >
-                  <div className="flex items-start gap-3 notranslate">
-                    <img
-                      src={memory.avatar}
-                      alt={memory.name}
-                      className="w-10 h-10 rounded-full object-cover"
-                    />
-                    <div className="flex-1">
-                      <div className="flex items-center justify-between flex-wrap gap-2">
-                        <h4 className="font-semibold text-white">{memory.name}</h4>
-                        <div className="flex items-center gap-1 text-gray-500 text-xs">
-                          <Calendar className="w-3 h-3" />
-                          {memory.date}
-                        </div>
-                      </div>
-                      <p className="text-gray-300 text-sm mt-2">{memory.message}</p>
-                    </div>
-                  </div>
-                </motion.div>
-              ))
-            )}
-          </motion.div>
+  function front() {
+    return (
+      <div className="binding">
+        <div className="foil">
+          <small>N E X U Z　 /　 R P L</small>
+          <strong>
+            {en ? "Memory" : "Buku"} <em>{en ? "Book" : "Kenangan"}</em>
+          </strong>
+          <div className="medallion">
+            <Print photo={album[0]} />
+          </div>
+          <div className="foil-date">2024　—　2027</div>
+          <small>BADUNG　 ·　 BALI</small>
         </div>
       </div>
-
-      <style jsx>{`
-        .custom-scroll::-webkit-scrollbar {
-          width: 6px;
+    );
+  }
+  function picture(n: number) {
+    const photo = album[n % album.length];
+    return (
+      <div className="leaf-art">
+        <small>NEXUZ　 /　 {photo.year}</small>
+        <figure>
+          <Print photo={photo} />
+          <figcaption>{photo.title}</figcaption>
+        </figure>
+        <span>✦</span>
+      </div>
+    );
+  }
+  function words(n: number) {
+    const m = sheets[n];
+    return (
+      <div className="leaf-words" key={n}>
+        <small>
+          {m ? m.date : en ? "THE LAST PAGE" : "HALAMAN TERAKHIR"}
+          <i>✦</i>
+          {pad(n + 1)} / {pad(end + 1)}
+        </small>
+        <div className="pocket-photo">
+          <Print photo={album[n % album.length]} />
+        </div>
+        {m ? (
+          <div className="inscription" ref={fitText}>
+            <div>
+              <blockquote>“{m.message}”</blockquote>
+              <h2>— {m.name}</h2>
+            </div>
+          </div>
+        ) : (
+          <div className="afterword" ref={fitText}>
+            <div>
+              <h2>{en ? "One more day." : "Sehari lagi."}</h2>
+              <p>
+                {en
+                  ? "If we had one more day in that classroom, I’d want an ordinary Tuesday. Someone borrowing a pen, someone saving a seat, the whole room laughing before the joke was over."
+                  : "Kalau bisa kembali sehari saja, aku pilih hari Selasa biasa. Ada yang pinjam pulpen, ada yang titip kursi, ada yang sudah ketawa padahal ceritanya belum selesai."}
+              </p>
+              <p>
+                {en
+                  ? "We made this book for the day we forget what that sounded like. Open it again. We’re all still here."
+                  : "Kalau nanti kamu mulai lupa seramai apa kelas kita, buka lagi buku ini, ya. Di sini kita masih sekelas."}
+              </p>
+              <em>Nexuz, 2027</em>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+  return (
+    <section
+      className="bindery"
+      data-phase={phase}
+      data-quiet={quiet}
+      onKeyDown={(e) => {
+        if (writing) {
+          if (e.key === "Escape" && !isSubmitting) write(false);
+          return;
         }
-        .custom-scroll::-webkit-scrollbar-track {
-          background: rgba(255,255,255,0.1);
-          border-radius: 10px;
-        }
-        .custom-scroll::-webkit-scrollbar-thumb {
-          background: rgba(255,255,255,0.3);
-          border-radius: 10px;
-        }
-      `}</style>
+        if (e.key === "ArrowLeft") go(page - 1);
+        if (e.key === "ArrowRight") go(page + 1);
+        if (e.key === "Escape") closeBook();
+      }}
+    >
+      <div
+        className="book-stage"
+        onTouchStart={(e) => {
+          const finger = e.touches[0];
+          touch.current =
+            e.touches.length === 1
+              ? { x: finger.clientX, y: finger.clientY }
+              : null;
+        }}
+        onTouchEnd={(e) => {
+          const start = touch.current;
+          touch.current = null;
+          if (!start || writing || busy || e.touches.length) return;
+          const finger = e.changedTouches[0];
+          const dx = finger.clientX - start.x;
+          if (
+            Math.abs(dx) < 55 ||
+            Math.abs(dx) < Math.abs(finger.clientY - start.y) * 1.5
+          )
+            return;
+          if (closed && dx < 0) openBook();
+          else go(page + (dx < 0 ? 1 : -1));
+        }}
+      >
+        <div className="volume">
+          {!closed && (
+            <div className="left-stack" aria-hidden={busy}>
+              {picture(left)}
+            </div>
+          )}
+          <div className="right-stack" inert={busy}>
+            {closed ? (
+              <button
+                className="front-trigger"
+                disabled={loading}
+                ref={trigger}
+                onClick={openBook}
+                aria-label={en ? "Open book" : "Buka buku"}
+              >
+                {front()}
+              </button>
+            ) : (
+              <div className="reading" tabIndex={-1} ref={reader}>
+                {writing ? (
+                  <form onSubmit={handleSubmit}>
+                    <h2>{t("memory_write")}</h2>
+                    <input
+                      autoFocus
+                      required
+                      aria-label={t("memory_name")}
+                      placeholder={t("memory_name_placeholder")}
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                    />
+                    <textarea
+                      required
+                      rows={5}
+                      aria-label={t("memory_message")}
+                      placeholder={t("memory_message_placeholder")}
+                      value={message}
+                      onChange={(e) => setMessage(e.target.value)}
+                    />
+                    <div>
+                      <button
+                        type="button"
+                        disabled={isSubmitting}
+                        onClick={() => write(false)}
+                      >
+                        {en ? "Cancel" : "Batal"}
+                      </button>
+                      <button
+                        className="ink-button"
+                        disabled={
+                          isSubmitting || !message.trim() || !name.trim()
+                        }
+                      >
+                        <Send size={16} />
+                        {isSubmitting ? t("memory_sending") : t("memory_send")}
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <>
+                    {words(right)}
+                    {opened && (
+                      <div className="page-tools">
+                        <button
+                          className="previous-page"
+                          disabled={page === 0}
+                          aria-label={
+                            en ? "Previous page" : "Halaman sebelumnya"
+                          }
+                          onClick={() => go(page - 1)}
+                        >
+                          <ArrowLeft />
+                        </button>
+                        {isEnd ? (
+                          <button className="ink-button" onClick={closeBook}>
+                            {en ? "Close book" : "Tutup buku"} <X size={17} />
+                          </button>
+                        ) : (
+                          <button
+                            className="ink-button"
+                            onClick={() => go(page + 1)}
+                          >
+                            {en ? "Next" : "Lanjut"} <ArrowRight size={17} />
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+          {ending &&
+            [0, 1, 2, 3].map((i) => {
+              const n = page + Math.floor(((end - page) * i) / 5);
+              return (
+                <div
+                  className="turn-leaf rush"
+                  key={"rush" + i}
+                  inert
+                  aria-hidden
+                  style={{ "--i": i } as CSSProperties}
+                >
+                  <div className="leaf-front">{words(n)}</div>
+                  <div className="leaf-back">
+                    {picture(Math.min(end, n + 1))}
+                  </div>
+                </div>
+              );
+            })}
+          {shutting &&
+            [0, 1, 2, 3, 4].map((i) => (
+              <div
+                className="turn-leaf riffle"
+                key={i}
+                aria-hidden
+                inert
+                style={{ "--i": i } as CSSProperties}
+              >
+                <div className="leaf-front">
+                  {words(Math.max(0, page - i - 1))}
+                </div>
+                <div className="leaf-back">
+                  {picture(Math.max(0, page - i))}
+                </div>
+              </div>
+            ))}
+          {busy && (
+            <div
+              key={phase}
+              className={
+                "turn-leaf " + (flipping ? "paper-turn" : "cover-turn")
+              }
+              inert
+              aria-hidden
+              onAnimationEnd={(e) => {
+                if (e.target === e.currentTarget) finish();
+              }}
+            >
+              <div className="leaf-front">
+                {flipping
+                  ? words(
+                      ending
+                        ? Math.max(page, end - 1)
+                        : forward
+                          ? page
+                          : target,
+                    )
+                  : front()}
+              </div>
+              <div className="leaf-back">
+                {picture(flipping ? (forward ? target : page) : 0)}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+      <div className="book-controls">
+        {closed ? (
+          <button className="open-button" onClick={openBook} disabled={loading}>
+            <BookOpen size={18} />
+            {loading ? t("memory_loading") : en ? "Open book" : "Buka buku"}
+          </button>
+        ) : (
+          opened &&
+          !writing && (
+            <>
+              <button onClick={closeBook}>
+                <X size={16} />
+                {en ? "Cover" : "Sampul"}
+              </button>
+              <button onClick={() => write(true)}>
+                <PenLine size={16} />
+                {en ? "Write" : "Tulis pesan"}
+              </button>
+              {!isEnd && (
+                <button onClick={() => go(end, true)}>
+                  {en ? "Last page" : "Akhir buku"}
+                  <ChevronsRight size={16} />
+                </button>
+              )}
+            </>
+          )
+        )}
+      </div>
+      {failed && (
+        <p role="alert">
+          {en
+            ? "Messages could not load. Reload to retry."
+            : "Pesan gagal dimuat. Muat ulang untuk mencoba lagi."}
+        </p>
+      )}
+      <span className="sr-only" aria-live="polite">
+        {opened && (en ? "Page " : "Halaman ") + (page + 1) + " / " + (end + 1)}
+      </span>
     </section>
   );
 };
-
 export default MemoryBook;

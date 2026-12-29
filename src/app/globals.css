@@ -8,40 +8,69 @@
   box-sizing: border-box;
 }
 
+@font-face {
+  font-family: Instrument;
+  src: url("/fonts/instrument-serif-latin-400-normal.woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: Instrument;
+  src: url("/fonts/instrument-serif-latin-400-italic.woff2");
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: Manrope;
+  src: url("/fonts/manrope-latin-wght-normal.woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+:root {
+  --ink: #060912;
+  --blue: #2455ed;
+  --ice: #afccff;
+  --paper: #fffdfa;
+  --gold: #ffda88;
+  --deep: color-mix(in srgb, var(--blue) 22%, var(--ink));
+  --surface: color-mix(in srgb, var(--ice) 8%, var(--ink));
+  --muted: color-mix(in srgb, var(--ice) 66%, var(--paper));
+  --line: color-mix(in srgb, var(--ice) 24%, transparent);
+  --ease: cubic-bezier(0.2, 0.75, 0.22, 1);
+  --gutter: clamp(18px, 4.5vw, 88px);
+}
+::selection {
+  color: var(--paper);
+  background: var(--blue);
+}
 html {
   scroll-behavior: smooth;
 }
 
 body {
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
-  background: #000000;
-  color: #ffffff;
+  font-family: Manrope, system-ui, sans-serif;
+  background: var(--ink);
+  color: var(--paper);
 }
 
-/* Custom scrollbar */
-::-webkit-scrollbar {
-  width: 8px;
+html {
+  scrollbar-color: var(--deep) var(--ink);
+  scrollbar-width: thin;
+}
+button,
+a {
+  touch-action: manipulation;
+}
+:focus-visible {
+  outline: 2px solid var(--ice);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }
 
-::-webkit-scrollbar-track {
-  background: #1a1a1a;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #444;
-  border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #666;
-}
-
-/* Smooth transitions */
-* {
-  transition: background-color 0.3s ease, border-color 0.3s ease;
-}
-
-/* translate button */
 /* Sembunyikan SEMUA elemen visual Google kecuali select itu sendiri */
 #google_translate_element .goog-te-gadget-icon,
 #google_translate_element .goog-te-gadget-simple > span:first-child,
@@ -59,13 +88,13 @@ body {
 /* Pastikan select ada di atas dan bisa diklik */
 #google_translate_element {
   position: relative;
-    /* background-color: black !important;   */
+  /* background-color: black !important;   */
   z-index: 1;
 }
 
 /* Support Aksara Bali */
 .translate-micro .goog-te-combo option[value="ban"] {
-  font-family: 'Noto Sans Balinese', sans-serif;
+  font-family: "Noto Sans Balinese", sans-serif;
 }
 
 #google_translate_element select.goog-te-combo {
@@ -83,4 +112,81 @@ body {
   cursor: pointer;
 }
 
-body { top: 0 !important; }
+body {
+  top: 0 !important;
+}
+.voice-editor {
+  margin-left: auto;
+  max-width: 100%;
+  color: #ddd;
+  font-size: 14px;
+}
+.voice-editor:has(fieldset) {
+  flex: 1 0 100%;
+  order: 3;
+}
+.voice-editor fieldset {
+  padding: 16px;
+  border: 1px solid #ffffff38;
+  margin-top: 12px;
+  border-radius: 12px;
+  min-width: 0;
+}
+.voice-editor legend {
+  color: white;
+  padding: 0 6px;
+  font-weight: bold;
+}
+.voice-editor button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #ffffff12;
+}
+.voice-editor button:hover {
+  background: #ffffff24;
+}
+.voice-editor fieldset button:first-child {
+  background: var(--gold);
+  color: black;
+  margin-right: 8px;
+}
+.voice-editor button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.voice-editor audio,
+.voice-editor input {
+  display: block;
+  width: min(100%, 380px);
+  margin: 12px 0;
+  color-scheme: dark;
+}
+.voice-editor p {
+  margin: 8px 0;
+}
+.voice-editor [role="alert"] {
+  color: var(--gold);
+}
+
+.voice-editor .vn {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 16px 0;
+}
+.voice-editor .vn time {
+  font-variant-numeric: tabular-nums;
+  color: var(--gold);
+}
+.voice-editor .vn:has(time) button:first-child {
+  background: var(--blue);
+  color: white;
+}
+.voice-editor .vn + p {
+  font-size: 13px;
+  color: #aaa;
+}

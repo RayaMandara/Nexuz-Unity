@@ -1,4 +1,5 @@
 "use client";
+import { isHomeroomTeacher } from "@/lib/studentRole";
 
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -93,7 +94,7 @@ const MiniGame = () => {
       console.log("Fetched students count:", data?.length);
 
       // Filter siswa yang bukan wali kelas
-      const studentList = (data || []).filter((s) => s.is_teacher !== true);
+      const studentList = (data || []).filter((s) => !isHomeroomTeacher(s));
       console.log("Students after filter (non-teacher):", studentList.length);
 
       setStudents(studentList);

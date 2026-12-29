@@ -1,5 +1,8 @@
 "use client";
+import "./admin.css";
+import { HOMEROOM_ROLE, isHomeroomTeacher, roleFields } from "@/lib/studentRole";
 
+import ProfileVoice from "@/components/ProfileVoice";
 import { useState, useEffect, useRef } from "react";
 import {
   Users,
@@ -114,16 +117,9 @@ export default function AdminPage() {
   const [modalType, setModalType] = useState<"add" | "edit">("add");
 
   useEffect(() => {
-    const checkAuth = () => {
-      const savedAuth = localStorage.getItem("nexuz_admin_auth");
-      const savedTime = localStorage.getItem("nexuz_admin_login_time");
-
-      const isValid =
-        savedAuth === "true" &&
-        savedTime &&
-        Date.now() - parseInt(savedTime) < 86400000;
-
-      if (isValid) {
+    const checkAuth = async () => {
+      const session = await fetch("/api/session",{cache:"no-store"}).catch(()=>null);
+      if(session?.ok) {
         setIsAuthenticated(true);
         loadAllData();
       } else {
@@ -241,13 +237,17 @@ export default function AdminPage() {
     isEdit: boolean,
     currentId?: number,
   ) => {
-    const { data: allStudents } = await supabase
+    const { data: allStudents, error } = await supabase
       .from("students")
       .select("id, role, is_teacher");
 
-    if (formData.is_teacher) {
+    if (error) {
+      alert("Jabatan belum bisa diperiksa. Coba lagi.");
+      return false;
+    }
+    if (formData.role === HOMEROOM_ROLE) {
       const existingTeacher = allStudents?.find(
-        (s) => s.is_teacher === true && s.id !== currentId,
+        (s) => isHomeroomTeacher(s) && s.id !== currentId,
       );
       if (existingTeacher) {
         alert("❌ Wali Kelas sudah ada! Hanya boleh 1 Wali Kelas.");
@@ -337,6 +337,9 @@ export default function AdminPage() {
 
   const deleteStudent = async (id: number) => {
     if (!confirm("Yakin ingin menghapus siswa ini?")) return false;
+    const voice=await fetch("/api/voice?student="+id,{cache:"no-store"}).catch(()=>null);
+    if(!voice?.ok){alert("Tidak bisa memeriksa rekaman siswa. Coba lagi.");return false;}
+    if((await voice.json()).url){alert("Hapus rekaman suara siswa terlebih dahulu agar file tidak tertinggal.");return false;}
     const { error } = await supabase.from("students").delete().eq("id", id);
     if (error) {
       alert("Gagal hapus siswa: " + error.message);
@@ -783,7 +786,8 @@ export default function AdminPage() {
     return true;
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    await fetch("/api/session",{method:"DELETE"});
     localStorage.removeItem("nexuz_admin_auth");
     localStorage.removeItem("nexuz_admin_login_time");
     window.location.href = "/";
@@ -802,10 +806,10 @@ export default function AdminPage() {
   }
 
   return (
-    <div className="min-h-screen bg-black">
+    <div className="archive-admin min-h-screen">
       <div className="bg-white/5 border-b border-white/10 px-6 py-4 sticky top-0 z-10 backdrop-blur">
         <div className="container mx-auto flex justify-between items-center flex-wrap gap-4">
-          <h1 className="text-xl font-bold text-white">Admin Panel Nexuz</h1>
+          <h1 className="text-xl font-bold text-white">Arsip Nexuz</h1>
           <div className="flex items-center gap-3">
             <button
               onClick={loadAllData}
@@ -815,21 +819,21 @@ export default function AdminPage() {
               <RefreshCw
                 className={`w-4 h-4 ${isRefreshing ? "animate-spin" : ""}`}
               />
-              Refresh
+              Muat ulang
             </button>
             <button
               onClick={handleLogout}
               className="flex items-center gap-2 text-gray-400 hover:text-white transition-colors"
             >
               <LogOut className="w-4 h-4" />
-              Logout
+              Keluar
             </button>
           </div>
         </div>
       </div>
 
       <div className="container mx-auto px-6 py-8">
-        <div className="flex gap-2 mb-8 border-b border-white/10 pb-4 flex-wrap">
+        <div className="admin-tabs">
           <button
             onClick={() => setActiveTab("siswa")}
             className={`flex items-center gap-2 px-4 py-2 rounded-lg transition ${
@@ -939,7 +943,7 @@ export default function AdminPage() {
                     className="bg-white/5 rounded-xl p-4 border border-white/10 flex justify-between items-center flex-wrap gap-4 hover:bg-white/10 transition"
                   >
                     <div className="flex items-center gap-4">
-                      <div className="w-12 h-12 rounded-full overflow-hidden bg-black/20">
+                      <div className="shrink-0 w-12 h-12 rounded-full overflow-hidden bg-black/20">
                         <img
                           src={student.photo}
                           alt={student.name}
@@ -953,12 +957,12 @@ export default function AdminPage() {
                         <p className="text-gray-400 text-sm">
                           {student.nickname}{" "}
                           {student.aka ? `• ${student.aka}` : ""}
-                          {student.is_teacher && (
+                          {isHomeroomTeacher(student) && (
                             <span className="ml-2 text-xs bg-yellow-500/30 text-yellow-400 px-2 py-0.5 rounded-full">
                               Wali Kelas
                             </span>
                           )}
-                          {!student.is_teacher &&
+                          {!isHomeroomTeacher(student) &&
                             student.role &&
                             student.role !== "siswa" && (
                               <span className="ml-2 text-xs bg-blue-500/30 text-blue-400 px-2 py-0.5 rounded-full">
@@ -975,8 +979,9 @@ export default function AdminPage() {
                         </p>
                       </div>
                     </div>
+                    <ProfileVoice id={student.id} name={student.name} admin/>
                     <div className="flex gap-2">
-                      <button
+                      <button aria-label="Edit"
                         onClick={() => {
                           setModalType("edit");
                           setEditingItem(student);
@@ -986,7 +991,7 @@ export default function AdminPage() {
                       >
                         <Edit className="w-4 h-4 text-yellow-400" />
                       </button>
-                      <button
+                      <button aria-label="Hapus"
                         onClick={() => deleteStudent(student.id)}
                         className="p-2 hover:bg-white/10 rounded-lg transition"
                       >
@@ -1045,7 +1050,7 @@ export default function AdminPage() {
                           <Calendar className="w-5 h-5" />
                           Tahun {year}
                         </h3>
-                        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <div className="grid admin-grid">
                           {groupedByYear[year].map((item) => (
                             <div
                               key={item.id}
@@ -1066,7 +1071,7 @@ export default function AdminPage() {
                                   </p>
                                 </div>
                                 <div className="flex gap-1 flex-shrink-0">
-                                  <button
+                                  <button aria-label="Edit"
                                     onClick={() => {
                                       setModalType("edit");
                                       setEditingItem(item);
@@ -1076,7 +1081,7 @@ export default function AdminPage() {
                                   >
                                     <Edit className="w-4 h-4 text-yellow-400" />
                                   </button>
-                                  <button
+                                  <button aria-label="Hapus"
                                     onClick={() => deleteGallery(item.id)}
                                     className="p-2 hover:bg-white/10 rounded-lg transition"
                                   >
@@ -1142,7 +1147,7 @@ export default function AdminPage() {
                       </p>
                     </div>
                     <div className="flex gap-2">
-                      <button
+                      <button aria-label="Edit"
                         onClick={() => {
                           setModalType("edit");
                           setEditingItem(item);
@@ -1152,7 +1157,7 @@ export default function AdminPage() {
                       >
                         <Edit className="w-4 h-4 text-yellow-400" />
                       </button>
-                      <button
+                      <button aria-label="Hapus"
                         onClick={() => deleteTimeline(item.id)}
                         className="p-2 hover:bg-white/10 rounded-lg transition"
                       >
@@ -1206,7 +1211,7 @@ export default function AdminPage() {
                         </p>
                       </div>
                     </div>
-                    <button
+                    <button aria-label="Hapus"
                       onClick={() => deleteMemory(memory.id)}
                       className="p-2 hover:bg-white/10 rounded-lg transition"
                     >
@@ -1269,7 +1274,7 @@ export default function AdminPage() {
                       <audio controls className="h-8 w-32">
                         <source src={song.url} type="audio/mpeg" />
                       </audio>
-                      <button
+                      <button aria-label="Hapus"
                         onClick={() => deleteSong(song.id)}
                         className="p-2 hover:bg-white/10 rounded-lg transition flex-shrink-0"
                       >
@@ -1307,7 +1312,7 @@ export default function AdminPage() {
                 <p>Belum ada projek. Tambah projek pertama!</p>
               </div>
             ) : (
-              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="grid admin-grid">
                 {projects.map((project) => (
                   <div
                     key={project.id}
@@ -1355,7 +1360,7 @@ export default function AdminPage() {
                         )}
                       </div>
                       <div className="flex gap-1 flex-shrink-0">
-                        <button
+                        <button aria-label="Edit"
                           onClick={() => {
                             setModalType("edit");
                             setEditingItem(project);
@@ -1365,7 +1370,7 @@ export default function AdminPage() {
                         >
                           <Edit className="w-4 h-4 text-yellow-400" />
                         </button>
-                        <button
+                        <button aria-label="Hapus"
                           onClick={() => deleteProject(project.id)}
                           className="p-2 hover:bg-white/10 rounded-lg transition"
                         >
@@ -1404,7 +1409,7 @@ export default function AdminPage() {
                 <p>Belum ada game. Tambah game pertama!</p>
               </div>
             ) : (
-              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="grid admin-grid">
                 {games.map((game) => (
                   <div
                     key={game.id}
@@ -1445,7 +1450,7 @@ export default function AdminPage() {
                       
                       {/* Tombol Edit & Delete */}
                       <div className="flex gap-1 flex-shrink-0">
-                        <button
+                        <button aria-label="Edit"
                           onClick={() => {
                             setModalType("edit");
                             setEditingItem(game);
@@ -1455,7 +1460,7 @@ export default function AdminPage() {
                         >
                           <Edit className="w-4 h-4 text-yellow-400" />
                         </button>
-                        <button
+                        <button aria-label="Hapus"
                           onClick={() => deleteGame(game.id)}
                           className="p-2 hover:bg-white/10 rounded-lg transition"
                         >
@@ -1527,7 +1532,11 @@ export default function AdminPage() {
 
 // Modal Form Component
 function ModalForm({ type, data, tab, onClose, onSave }: any) {
-  const [formData, setFormData] = useState(data || {});
+  const [formData, setFormData] = useState(() =>
+    tab === "siswa"
+      ? { ...data, role: isHomeroomTeacher(data || {}) ? HOMEROOM_ROLE : data?.role || "siswa" }
+      : data || {},
+  );
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [showCropModal, setShowCropModal] = useState(false);
@@ -1611,7 +1620,7 @@ function ModalForm({ type, data, tab, onClose, onSave }: any) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
-    await onSave(formData);
+    await onSave(tab === "siswa" ? { ...formData, ...roleFields(formData.role) } : formData);
     setSaving(false);
   };
 
@@ -1633,12 +1642,6 @@ function ModalForm({ type, data, tab, onClose, onSave }: any) {
         required: type === "add",
       },
       {
-        name: "is_teacher",
-        label: "Wali Kelas",
-        type: "checkbox",
-        default: false,
-      },
-      {
         name: "enable_sad_emoji",
         label: "🕊️",
         type: "checkbox",
@@ -1650,6 +1653,7 @@ function ModalForm({ type, data, tab, onClose, onSave }: any) {
         type: "select",
         options: [
           { value: "siswa", label: "Siswa" },
+          { value: HOMEROOM_ROLE, label: "Wali Kelas" },
           { value: "ketua", label: "Ketua Kelas" },
           { value: "wakil", label: "Wakil Ketua" },
           { value: "sekretaris1", label: "Sekretaris 1" },
@@ -1825,7 +1829,7 @@ function ModalForm({ type, data, tab, onClose, onSave }: any) {
   if (!currentFields) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/80 backdrop-blur z-50 flex items-center justify-center p-4">
+    <div className="admin-form fixed inset-0 bg-black/80 backdrop-blur z-50 flex items-center justify-center p-4">
       <div className="bg-black rounded-2xl border border-white/20 max-w-md w-full p-6 max-h-[90vh] overflow-y-auto">
         <div className="flex justify-between items-center mb-4 sticky top-0 bg-black">
           <h3 className="text-xl font-bold text-white">

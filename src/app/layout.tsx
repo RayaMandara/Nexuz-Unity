@@ -1,16 +1,16 @@
 // src/app/layout.tsx
 
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+
 import { Analytics } from "@vercel/analytics/next";
 import { LanguageProvider } from "../context/LanguageContext";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"] });
+
 
 export const metadata: Metadata = {
   title: "Nexuz Unity",
-  description: "Website kelas PPLG Angkatan 19",
+  description: "Foto, suara, dan cerita kelas RPL SMK Pariwisata Triatma Jaya Badung.",
   icons: {
     icon: [
       { url: "/favicon.ico", sizes: "any" },
@@ -53,7 +53,7 @@ export default function RootLayout({
         />
         <link rel="manifest" href="/site.webmanifest" />
       </head>
-      <body className={inter.className}>
+      <body>
         <LanguageProvider>
           {children}
         </LanguageProvider>
