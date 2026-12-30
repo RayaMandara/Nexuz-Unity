@@ -404,3 +404,70 @@ body:has(.portrait[open]) {
 .space[data-paused="true"] .tribute-petals {
   display: none;
 }
+
+/* Ink settles on the nickname, as if a friend had circled it by hand. */
+.wall-title path,
+.pen-loop path {
+  stroke-dasharray: 1;
+}
+.wall-title path {
+  animation: sign-name 0.68s var(--ease) both;
+}
+@keyframes sign-name {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.snapshot span {
+  position: relative;
+}
+.snapshot .pen-loop {
+  width: 104%;
+  height: 25%;
+  position: absolute;
+  left: -2%;
+  bottom: -2%;
+  stroke: #1347bc;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  fill: none;
+  pointer-events: none;
+}
+.pen-loop path {
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 0.24s ease;
+}
+.snapshot:is(:hover, :focus-visible) .pen-loop path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.55s var(--ease);
+}
+.snapshot:nth-of-type(5n + 2) span::after {
+  content: "";
+  position: absolute;
+  width: 46%;
+  height: 11%;
+  left: 27%;
+  top: -5%;
+  rotate: -7deg;
+  background:
+    repeating-linear-gradient(88deg, #fff1 0 1px, transparent 1px 3px),
+    #f3e6c9be;
+  clip-path: polygon(
+    1% 0,
+    100% 0,
+    98% 28%,
+    100% 47%,
+    98% 61%,
+    100% 82%,
+    98% 100%,
+    0 100%,
+    2% 76%,
+    0 60%,
+    2% 40%,
+    0 29%
+  );
+  pointer-events: none;
+}

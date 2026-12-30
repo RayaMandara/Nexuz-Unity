@@ -1,5 +1,7 @@
 "use client";
 import "./admin.css";
+import { storyYears } from "@/lib/storyYears";
+import ArchivePanel from "./ArchivePanel";
 import { HOMEROOM_ROLE, isHomeroomTeacher, roleFields } from "@/lib/studentRole";
 
 import ProfileVoice from "@/components/ProfileVoice";
@@ -22,6 +24,7 @@ import {
   ExternalLink,
   Calendar,
   Gamepad2,
+  Film,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import ImageCropper from "@/components/ImageCropper";
@@ -106,6 +109,7 @@ export default function AdminPage() {
 
   const [students, setStudents] = useState<Student[]>([]);
   const [gallery, setGallery] = useState<GalleryImage[]>([]);
+  const [storyYear, setStoryYear] = useState("2024");
   const [timeline, setTimeline] = useState<TimelineEvent[]>([]);
   const [memories, setMemories] = useState<Memory[]>([]);
   const [songs, setSongs] = useState<Song[]>([]);
@@ -846,6 +850,12 @@ export default function AdminPage() {
             Data Siswa ({students.length})
           </button>
           <button
+            onClick={() => setActiveTab("arsip")}
+            className={"flex items-center gap-2 px-4 py-2 rounded-lg transition " + (activeTab === "arsip" ? "bg-white text-black" : "text-gray-400 hover:text-white")}
+          >
+            <Film className="w-4 h-4" /> The Last Bell & Arsip
+          </button>
+          <button
             onClick={() => setActiveTab("galeri")}
             className={`flex items-center gap-2 px-4 py-2 rounded-lg transition ${
               activeTab === "galeri"
@@ -914,6 +924,7 @@ export default function AdminPage() {
         </div>
 
         {/* Data Siswa */}
+        {activeTab === "arsip" && <ArchivePanel gallery={gallery}/>}
         {activeTab === "siswa" && (
           <div>
             <div className="flex justify-between items-center mb-6 flex-wrap gap-4">
@@ -1106,7 +1117,7 @@ export default function AdminPage() {
           <div>
             <div className="flex justify-between items-center mb-6 flex-wrap gap-4">
               <h2 className="text-xl font-bold text-white">
-                Manajemen Timeline
+                Timeline per tahun
               </h2>
               <button
                 onClick={() => {
@@ -1117,17 +1128,26 @@ export default function AdminPage() {
                 className="flex items-center gap-2 bg-white text-black px-4 py-2 rounded-lg hover:bg-gray-200 transition"
               >
                 <Plus className="w-4 h-4" />
-                Tambah Event
+                Tambah cerita
               </button>
             </div>
 
-            {timeline.length === 0 ? (
+            <div className="flex flex-wrap gap-2 mb-6">
+              {storyYears.map(year => (
+                <button key={year} aria-pressed={year === storyYear}
+                  className={year === storyYear ? "rounded-full bg-white text-black px-4" : "rounded-full border border-white/20 px-4"}
+                  onClick={() => setStoryYear(year)}>
+                  {year} · {timeline.filter(item => String(item.year) === year).length}
+                </button>
+              ))}
+            </div>
+            {!timeline.some(item => String(item.year) === storyYear) ? (
               <div className="text-center py-12 text-gray-400">
-                Belum ada event timeline
+                Belum ada cerita untuk {storyYear}.
               </div>
             ) : (
               <div className="grid gap-3">
-                {timeline.map((item) => (
+                {timeline.filter(item => String(item.year) === storyYear).map((item) => (
                   <div
                     key={item.id}
                     className="bg-white/5 rounded-xl p-4 border border-white/10 flex justify-between items-center flex-wrap gap-4 hover:bg-white/10 transition"
@@ -1482,6 +1502,7 @@ export default function AdminPage() {
           type={modalType}
           data={editingItem}
           tab={activeTab}
+          storyYear={storyYear}
           onClose={() => setShowModal(false)}
           onSave={async (formData: any) => {
             let success = false;
@@ -1503,6 +1524,7 @@ export default function AdminPage() {
               } else {
                 success = await updateTimeline(editingItem.id, formData);
               }
+              if (success) setStoryYear(String(formData.year));
             } else if (activeTab === "musik") {
               if (modalType === "add") {
                 success = await addSong(formData);
@@ -1531,11 +1553,11 @@ export default function AdminPage() {
 }
 
 // Modal Form Component
-function ModalForm({ type, data, tab, onClose, onSave }: any) {
+function ModalForm({ type, data, tab, storyYear, onClose, onSave }: any) {
   const [formData, setFormData] = useState(() =>
     tab === "siswa"
       ? { ...data, role: isHomeroomTeacher(data || {}) ? HOMEROOM_ROLE : data?.role || "siswa" }
-      : data || {},
+      : tab === "timeline" ? { year: storyYear, icon: "✦", ...data } : data || {},
   );
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -1705,15 +1727,14 @@ function ModalForm({ type, data, tab, onClose, onSave }: any) {
       },
     ],
     timeline: [
-      { name: "year", label: "Tahun", type: "text", required: true },
-      { name: "title", label: "Judul Event", type: "text", required: true },
+      { name: "year", label: "Tahun timeline", type: "select", options: storyYears.map(value => ({ value, label: value })), required: true },
+      { name: "title", label: "Judul cerita", type: "text", required: true },
       {
         name: "description",
         label: "Deskripsi",
         type: "textarea",
         required: true,
       },
-      { name: "icon", label: "Icon (emoji)", type: "text", required: true },
       { name: "date", label: "Tanggal", type: "text", required: true },
     ],
     musik: [

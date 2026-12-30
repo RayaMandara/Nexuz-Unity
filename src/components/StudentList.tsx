@@ -75,8 +75,13 @@ const StudentList = ({
                     </>
                   )}
                 </motion.h1>
-                <svg viewBox="0 0 360 30" aria-hidden>
+                <svg
+                  key={"ink-" + (peek?.id ?? "class")}
+                  viewBox="0 0 360 30"
+                  aria-hidden
+                >
                   <path
+                    pathLength="1"
                     d="M6 23 Q105 -4 351 10 Q215 8 150 25"
                     fill="none"
                     stroke="currentColor"
@@ -155,6 +160,17 @@ const StudentList = ({
                   >
                     {s.nickname || s.name}
                   </b>
+                  <svg
+                    className="pen-loop"
+                    aria-hidden
+                    viewBox="0 0 180 54"
+                    preserveAspectRatio="none"
+                  >
+                    <path
+                      pathLength="1"
+                      d="M141 9C108 1 23 8 11 27S59 52 108 46 180 25 163 15 80 5 39 17"
+                    />
+                  </svg>
                 </span>
               </motion.button>
             ))}

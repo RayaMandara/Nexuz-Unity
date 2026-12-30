@@ -8,7 +8,7 @@ import {
   type ReactNode,
   type CSSProperties,
 } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
 import { Maximize2 } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 
@@ -50,19 +50,72 @@ export function Print({
   );
 }
 
+// Optional public launch date. Ease into a warmer sky over the first year.
+const reunionDate = Date.parse(
+  (process.env.NEXT_PUBLIC_REUNION_DATE || "2027-07-01") + "T00:00:00+08:00",
+);
+const whispers: Record<string, [string, string]> = {
+  "the beginning": [
+    "Waktu itu, siapa yang pertama kamu ajak kenalan?",
+    "Who did you talk to first?",
+  ],
+  "event agustusan": [
+    "Masih ingat kita dukung siapa?",
+    "Remember who we cheered for?",
+  ],
+  "upacara bendera": [
+    "Coba ingat, dulu kamu baris di sebelah siapa?",
+    "Who stood next to you in line?",
+  ],
+  "the stones": [
+    "Kalau bisa masuk lagi ke foto ini, kamu mau bilang apa?",
+    "What would you tell us in this photo?",
+  ],
+  p5: [
+    "Masih ingat siapa saja teman satu kelompokmu?",
+    "Can you still name your group?",
+  ],
+  bioskop: [
+    "Masih ingat filmnya, atau cuma ingat sama siapa nontonnya?",
+    "Remember the movie, or just who you saw it with?",
+  ],
+  studytour: [
+    "Kamu duduk sama siapa di perjalanan pulang?",
+    "Who sat beside you on the way back?",
+  ],
+  "foto majalah": [
+    "Ternyata kita pernah serapi ini.",
+    "We really did dress up for this.",
+  ],
+  persami: [
+    "Siapa yang paling akhir tidur malam itu?",
+    "Who was the last one awake?",
+  ],
+  "foto bersama di kelas": [
+    "Kalau besok masuk lagi, masih hafal letak bangkumu?",
+    "Could you still find your desk?",
+  ],
+};
+function whisper(photo: Photo, en: boolean) {
+  return (
+    photo.description?.trim() ||
+    whispers[photo.title.toLowerCase()]?.[en ? 1 : 0] ||
+    photo.title
+  );
+}
 // Coordinates are percentages of the stage, clockwise from the left.
 const wide = [
   [9, 42, 19, -7],
-  [26, 11, 13, 7],
-  [42, 7, 11, -6],
-  [57, 10, 13, 5],
+  [26, 9, 13, 7],
+  [42, 5, 11, -6],
+  [57, 7, 13, 5],
   [78, 11, 16, -5],
   [99, 26, 14, 9],
   [90, 52, 18, 6],
   [98, 81, 13, -8],
-  [72, 89, 14, -6],
-  [54, 94, 12, 5],
-  [35, 92, 15, -5],
+  [72, 93, 14, -6],
+  [54, 97, 12, 5],
+  [35, 96, 15, -5],
   [14, 79, 14, 6],
   [-3, 68, 13, -7],
 ];
@@ -75,7 +128,7 @@ const narrow = [
   [103, 53, 19, -3],
   [97, 79, 26, 6],
   [87, 94, 24, -5],
-  [52, 92, 34, -6],
+  [52, 95, 34, -6],
   [18, 95, 20, 6],
   [5, 80, 24, -6],
   [-6, 55, 17, 7],
@@ -100,6 +153,16 @@ export default function Orbit({
   suspended,
 }: Props) {
   const [mobile, setMobile] = useState(false);
+  const [reunion, setReunion] = useState(0);
+  useEffect(() => {
+    function season() {
+      const age = Date.now() - reunionDate;
+      if (age >= 0) setReunion(Math.min(1, 0.36 + age / 31557600000));
+    }
+    season();
+    document.addEventListener("visibilitychange", season);
+    return () => document.removeEventListener("visibilitychange", season);
+  }, []);
   const pointerFrame = useRef(0);
 
   const press = useRef<number | null>(null);
@@ -138,7 +201,7 @@ export default function Orbit({
     };
   }, [rotate]);
   const { language } = useLanguage();
-  const lowMotion = useReducedMotion() || reduced;
+  const lowMotion = reduced;
   useEffect(() => {
     const mq = matchMedia("(max-aspect-ratio: 1/1)");
     const sync = () => setMobile(mq.matches);
@@ -169,8 +232,8 @@ export default function Orbit({
   return (
     <div
       className="universe"
-
       ref={stage}
+      style={{ "--reunion": reunion } as CSSProperties}
       onPointerDown={(e) => {
         drag.current = false;
         press.current = e.clientX;
@@ -210,6 +273,7 @@ export default function Orbit({
       }}
     >
       <div className="nebula" aria-hidden />
+      {!!reunion && <div className="reunion-sun" aria-hidden />}
       <OrbitDust quiet={!!lowMotion} suspended={suspended} />
       <div className="paths" aria-hidden>
         <i />
@@ -222,7 +286,13 @@ export default function Orbit({
           2024 <i /> 2027
         </span>
         <h1>Nexuz</h1>
-        <p>SMK Pariwisata Triatma Jaya Badung</p>
+        <p>
+          {reunion
+            ? language === "en"
+              ? "Welcome back, class of 2024."
+              : "Selamat pulang, angkatan 2024."
+            : "SMK Pariwisata Triatma Jaya Badung"}
+        </p>
       </div>
       {entries.map(
         ({ photo, position: [x, y, w, r], slot, hidden, key, index }) => (
@@ -231,6 +301,7 @@ export default function Orbit({
             inert={hidden}
             aria-hidden={hidden}
             className="satellite"
+            aria-label={photo.title + " · " + photo.year}
             data-slot={slot}
             style={
               {
@@ -276,9 +347,12 @@ export default function Orbit({
           >
             <span className="depth">
               <span className="photograph">
-                <Print photo={photo} />
+                <Print photo={photo} sizes="(max-width: 740px) 33vw, 19vw" />
+                <span className="print-year" aria-hidden>
+                  {photo.year}
+                </span>
                 <span className="orbit-hint">
-                  {photo.title}
+                  <span>{whisper(photo, language === "en")}</span>
                   <Maximize2 size={14} />
                 </span>
               </span>

@@ -667,3 +667,76 @@
     --ph: calc(1.46 * var(--pw));
   }
 }
+
+.foil-corner {
+  width: 17%;
+  height: auto;
+  position: absolute;
+  top: 1.2%;
+  left: 1.55%;
+  stroke-width: 1.1;
+  pointer-events: none;
+}
+.foil .corner-1,
+.foil .corner-3 {
+  left: auto;
+  right: 1.55%;
+  scale: -1 1;
+}
+.foil .corner-2,
+.foil .corner-3 {
+  top: auto;
+  bottom: 1.2%;
+}
+.foil .corner-2 {
+  scale: 1 -1;
+}
+.foil .corner-3 {
+  scale: -1 -1;
+}
+.binding:after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  translate: -100% 0;
+  background: linear-gradient(
+    108deg,
+    transparent 29%,
+    #fff7db16 41%,
+    #fff7dc44 47%,
+    #e5ebff0b 54%,
+    transparent 64%
+  );
+  mask-image: linear-gradient(transparent, #000 10% 91%, transparent);
+}
+[data-phase="closed"] .binding:after {
+  animation: foil-glint 1.85s 0.48s var(--ease) both;
+}
+@media (hover: hover) {
+  [data-phase="closed"] .front-trigger:hover .binding:after {
+    animation: foil-glint-on-touch 1.15s var(--ease) both;
+  }
+}
+@keyframes foil-glint {
+  to {
+    translate: 100% 0;
+  }
+}
+@keyframes foil-glint-on-touch {
+  to {
+    translate: 100% 0;
+  }
+}
+[data-phase="closed"] .right-stack:after {
+  transform-origin: top;
+  animation: satin 5.2s ease-in-out infinite;
+}
+@keyframes satin {
+  40% {
+    transform: skewX(-6deg);
+  }
+  75% {
+    transform: skewX(3deg);
+  }
+}

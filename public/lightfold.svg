@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="mist" x2=".8" y2=".3">
+      <stop stop-color="#4772ff" stop-opacity="0"/>
+      <stop offset=".36" stop-color="#566aff" stop-opacity=".12"/>
+      <stop offset=".57" stop-color="#489dff" stop-opacity=".04"/>
+      <stop offset=".76" stop-color="#67ddff" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#3750d6" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="thread">
+      <stop stop-color="#3846ff" stop-opacity="0"/>
+      <stop offset=".2" stop-color="#83d9ff" stop-opacity=".4"/>
+      <stop offset=".47" stop-color="#588aff" stop-opacity="0"/>
+      <stop offset=".7" stop-color="#588aff" stop-opacity=".08"/>
+      <stop offset=".79" stop-color="#a0c3ff" stop-opacity=".5"/>
+      <stop offset="1" stop-color="#4381ff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="scatter" x="-15%" y="-40%" width="130%" height="180%">
+      <feGaussianBlur stdDeviation="16"/>
+    </filter>
+    <path id="band" d="M-60 472 C240 715 375 368 640 355 S882 8 1250 183 C805 153 980 387 526 407 S132 736 -60 472"/>
+  </defs>
+  <use href="#band" fill="url(#mist)" filter="url(#scatter)"/>
+  <use href="#band" fill="url(#mist)" opacity=".54"/>
+  <g stroke="url(#thread)" fill="none" stroke-width="1">
+    <path d="M-60 472 C240 715 375 368 640 355 S882 8 1250 183"/>
+    <path d="M-60 478 C254 687 380 399 634 365 S893 -16 1250 183" opacity=".42"/>
+    <path d="M-60 450 C247 720 375 341 645 350 S882 49 1250 157" opacity=".58"/>
+    <path d="M-60 472 C270 700 294 423 526 407 S805 153 1250 183" opacity=".7"/>
+  </g>
+</svg>

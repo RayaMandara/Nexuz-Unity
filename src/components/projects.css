@@ -186,3 +186,87 @@
     font-size: 13px;
   }
 }
+
+/* A small printed circuit connects the two brackets in the heading. */
+.workshop header {
+  position: relative;
+}
+.work-wiring {
+  position: absolute;
+  right: 0;
+  top: 2%;
+  width: clamp(230px, 25vw, 370px);
+  color: #758fd36b;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  mask-image: linear-gradient(90deg, transparent, black 22% 74%, transparent);
+  pointer-events: none;
+}
+.work-wiring circle,
+.work-tag {
+  color: #9cbfff;
+}
+.work-tag {
+  stroke-dasharray: 222;
+  animation: write-tag 1.35s var(--ease) both;
+}
+.work-current {
+  stroke: #a8e4ff;
+  stroke-width: 1.5;
+  stroke-dasharray: 0.067 0.43;
+  animation: run-code 5s linear infinite;
+}
+@keyframes write-tag {
+  from {
+    stroke-dashoffset: 222;
+  }
+}
+@keyframes run-code {
+  to {
+    stroke-dashoffset: -0.994;
+  }
+}
+@media (max-width: 840px) {
+  .work-wiring {
+    top: 0;
+    width: min(21vw, 150px);
+  }
+}
+@media (max-width: 400px) {
+  .work-wiring {
+    width: 20vw;
+  }
+}
+.work-frame {
+  transition:
+    translate 0.48s var(--ease),
+    border-color 0.36s;
+}
+.works article:is(:hover, :focus-within) .work-frame {
+  translate: 0 -4px;
+  border-color: #8bb6ff9c;
+}
+.works article:is(:hover, :focus-within) .work-frame i {
+  animation: compile 0.4s ease-out both;
+}
+.works article:is(:hover, :focus-within) .work-frame i:nth-child(2) {
+  animation-delay: 0.12s;
+}
+.works article:is(:hover, :focus-within) .work-frame i:nth-child(3) {
+  animation-delay: 0.24s;
+}
+@keyframes compile {
+  50% {
+    scale: 1.4;
+  }
+  to {
+    opacity: 1;
+    background: white;
+  }
+}
+.work-copy a svg {
+  transition: translate 0.34s var(--ease);
+}
+.work-copy a:is(:hover, :focus-visible) svg {
+  translate: 3px -3px;
+}

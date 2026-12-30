@@ -237,6 +237,17 @@ export default function Gallery({
                 <motion.button
                   key={p.id}
                   className="film-slide"
+                  onLoadCapture={({ target, currentTarget }) => {
+                    if (
+                      target instanceof HTMLImageElement &&
+                      target.naturalHeight
+                    ) {
+                      currentTarget.style.setProperty(
+                        "--ratio",
+                        String(target.naturalWidth / target.naturalHeight),
+                      );
+                    }
+                  }}
                   data-depth={depth}
                   style={{ zIndex: 4 - depth }}
                   initial={quiet ? false : { opacity: 0 }}
@@ -277,7 +288,12 @@ export default function Gallery({
                     photo={p}
                     sizes={depth ? "360px" : "(max-width:740px) 85vw, 55vw"}
                   />
-                  {!depth && <Maximize2 />}
+                  {!depth && (
+                    <>
+                      <span className="focus-marks" aria-hidden />
+                      <Maximize2 />
+                    </>
+                  )}
                 </motion.button>
               );
             })}
@@ -299,7 +315,11 @@ export default function Gallery({
                 {current.title} <em>{current.year}</em>
               </motion.h2>
               <small>
-                {pad(index + 1)} <i /> {pad(count)}
+                {pad(index + 1)}{" "}
+                <i>
+                  <span style={{ width: ((index + 1) / count) * 100 + "%" }} />
+                </i>{" "}
+                {pad(count)}
               </small>
             </div>
             <button

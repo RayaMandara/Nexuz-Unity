@@ -1,8 +1,9 @@
 "use client";
 import { isHomeroomTeacher } from "@/lib/studentRole";
-import { useEffect, useRef, useState } from "react";
+import BellFinale, { useFrames } from "./BellFinale";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Pause, Play, RotateCcw, SkipForward } from "lucide-react";
-import Image from "next/image";
+import Image, { getImageProps } from "next/image";
 import { Print, type Photo } from "./Orbit";
 import type { Student } from "./StudentList";
 import "./lastBell.css";
@@ -16,6 +17,42 @@ type Props = {
   failed: boolean;
   muted: boolean;
 };
+
+// Each person in the credits adds one light to the same arch.
+function ClassSky({ count, lit }: { count: number; lit: number }) {
+  if (!count) return null;
+  const points = Array.from({ length: count }, (_, i) => {
+    const t = (i + 0.5) / count;
+    return {
+      x: 12 + t * 456,
+      y:
+        44 -
+        30 * Math.sin(t * Math.PI) +
+        Math.sin(i * 8.3) * 5 +
+        Math.cos(i * 7.9) * 4,
+    };
+  });
+  return (
+    <svg className="bell-sky" viewBox="0 0 480 64" aria-hidden>
+      <defs>
+        <radialGradient id="roll-light">
+          <stop stopColor="#ffedc1" stopOpacity=".8" />
+          <stop offset=".3" stopColor="#ffbf66" stopOpacity=".32" />
+          <stop offset="1" stopColor="#ffba4c" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      {points.map(({ x, y }, i) => (
+        <g key={i} transform={`translate(${x} ${y})`} data-lit={i < lit}>
+          {i > 0 && (
+            <path d={`M0 0 L${points[i - 1].x - x} ${points[i - 1].y - y}`} />
+          )}
+          <circle r="13" fill="url(#roll-light)" />
+          <circle r={i % 3 === 0 ? 1.85 : 1.35} fill="currentColor" />
+        </g>
+      ))}
+    </svg>
+  );
+}
 
 // Count calendar days in Bali, including our first day together.
 const firstDay = Date.parse("2024-07-19T00:00:00+08:00");
@@ -111,7 +148,7 @@ function GalleryStrip({
         }}
       >
         {frames.map((photo, i) => (
-          <Print key={photo.id + "-" + i} photo={photo} />
+          <Print key={photo.id + "-" + i} photo={photo} sizes="17vw" />
         ))}
       </div>
     </div>
@@ -131,7 +168,37 @@ export default function LastBell({
   const soundtrack = useRef<HTMLAudioElement>(null);
   const [needsTap, setNeedsTap] = useState(false);
   const [paused, setPaused] = useState(quiet);
-  const [ended, setEnded] = useState(false);
+  const [lit, setLit] = useState(0);
+  const picks = useFrames();
+  const first =
+    picks.first ||
+    photos.find((p) => p.title.toLowerCase() === "the beginning")?.src ||
+    photos[0]?.src;
+  const last = picks.last || photos[photos.length - 1]?.src;
+  const frames = { first, last };
+  const [cut, setCut] = useState(-1);
+  const ended = cut === 2;
+  const nextCut = useCallback(() => setCut((n) => Math.min(2, n + 1)), []);
+  // Warm the same responsive source the closing scene will use.
+  useEffect(() => {
+    for (const src of [first, last]) {
+      if (!src) continue;
+      const image = new window.Image();
+      image.fetchPriority = "low";
+      image.decoding = "async";
+      const { props } = getImageProps({
+        src,
+        width: 1680,
+        height: 1040,
+        sizes: "(max-width: 740px) 78vw, 64vw",
+        alt: "",
+        unoptimized: !src.includes("/storage/v1/object/public/gallery/"),
+      });
+      image.sizes = props.sizes || "";
+      if (props.srcSet) image.srcset = props.srcSet;
+      image.src = props.src;
+    }
+  }, [first, last]);
   const [hidden, setHidden] = useState(false);
   const hold = paused || blocked || hidden;
   const students = roster.filter((s) => !isHomeroomTeacher(s));
@@ -191,7 +258,7 @@ export default function LastBell({
       );
       animation.pause();
       animation.currentTime = progress * duration;
-      animation.onfinish = () => setEnded(true);
+      animation.onfinish = () => setCut((n) => (n === -1 ? 0 : n));
       film.current = animation;
       if (running) animation.play();
     }
@@ -209,14 +276,19 @@ export default function LastBell({
     const strip = reel.current!;
     const screen = strip.parentElement!;
     // Start the portrait push-in as it enters the visible part of the reel.
+    const portraits = Array.from(strip.querySelectorAll(".bell-person"));
     const focus = new IntersectionObserver(
       (entries) => {
-        for (const entry of entries)
+        for (const entry of entries) {
           entry.target.toggleAttribute("data-in-frame", entry.isIntersecting);
+          if (entry.intersectionRatio >= 0.65) {
+            const number = portraits.indexOf(entry.target) + 1;
+            setLit((previous) => Math.max(previous, number));
+          }
+        }
       },
-      { root: screen, rootMargin: "-10% 0px" },
+      { root: screen, rootMargin: "-10% 0px", threshold: [0, 0.65] },
     );
-    const portraits = strip.querySelectorAll(".bell-person");
     portraits.forEach((person) => focus.observe(person));
 
     return () => focus.disconnect();
@@ -229,9 +301,9 @@ export default function LastBell({
     });
   }
   useEffect(() => {
-    if (hold || ended) film.current?.pause();
+    if (hold || cut >= 0) film.current?.pause();
     else film.current?.play();
-  }, [hold, ended]);
+  }, [hold, cut]);
 
   // Only leaving the scene resets the music and side reels.
   useEffect(() => {
@@ -249,7 +321,8 @@ export default function LastBell({
       if (song.paused) playSong(song);
     }
     if (film.current) film.current.currentTime = 0;
-    setEnded(false);
+    setLit(0);
+    setCut(-1);
     setPaused(false);
   }
   function names(list: Student[], heading: string) {
@@ -297,6 +370,7 @@ export default function LastBell({
     <section
       className="bell-screen"
       data-hold={hold}
+      data-closing={cut >= 0}
       aria-label="The Last Bell"
     >
       <audio
@@ -321,7 +395,7 @@ export default function LastBell({
       <GalleryStrip photos={photos} />
       <GalleryStrip photos={photos} right />
       <div className="bell-grain" aria-hidden />
-      <div className="bell-reel" ref={reel}>
+      <div className="bell-reel" ref={reel} aria-hidden={cut >= 0}>
         <header className="bell-frame">
           <small>NEXUZ UNITY　 /　 2024 — 2027</small>
           <h1>
@@ -362,17 +436,21 @@ export default function LastBell({
               : "Dulu kita saling menyisakan bangku. Nanti, kalau sudah sibuk, semoga kita masih bisa saling menyisakan waktu."}
           </p>
         </div>
-        <footer className="bell-frame bell-ending">
-          <em className="bell-seal">Nexuz</em>
-          <h2>{en ? "One more school day?" : "Besok masuk, yuk."}</h2>
-          <p>
-            {en
-              ? "I’d wake up early and put on that uniform one more time if I knew you’d all be there when I opened the classroom door."
-              : "Aku mau bangun pagi dan pakai seragam sekali lagi. Asal waktu aku buka pintu kelas, kalian masih di sana."}
-          </p>
-          <small>SMK PARIWISATA TRIATMA JAYA BADUNG</small>
-        </footer>
+        <div className="bell-frame" aria-hidden />
       </div>
+      <ClassSky count={roster.length} lit={ended ? roster.length : lit} />
+      {cut >= 0 && (
+        <BellFinale
+          key={cut}
+          frames={frames}
+          photos={photos}
+          en={en}
+          quiet={quiet}
+          hold={hold}
+          step={cut}
+          next={nextCut}
+        />
+      )}
       <div className="bell-console">
         {needsTap && !hold && !muted && (
           <button
@@ -401,8 +479,16 @@ export default function LastBell({
                 : "Jeda"}
         </button>
         {!ended && (
-          <button onClick={() => film.current?.finish()}>
-            {en ? "Finale" : "Penutup"}
+          <button
+            onClick={() => {
+              if (cut < 0) {
+                film.current?.finish();
+                setCut(0);
+                setPaused(false);
+              } else nextCut();
+            }}
+          >
+            {cut < 0 ? (en ? "Finale" : "Penutup") : en ? "Next" : "Lanjut"}
             <SkipForward />
           </button>
         )}

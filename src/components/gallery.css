@@ -509,3 +509,74 @@
     width: 40px;
   }
 }
+
+/* The crop marks follow the visible photo even when it is a portrait. */
+.film-slide {
+  container-type: size;
+}
+.focus-marks {
+  --mark: linear-gradient(#f0f8ff 0 0);
+  --arm: clamp(8px, 1.1vw, 16px);
+  width: calc(min(100cqw, 100cqh * var(--ratio, 1.5)) + 16px);
+  height: calc(min(100cqh, 100cqw / var(--ratio, 1.5)) + 16px);
+  position: absolute;
+  pointer-events: none;
+  background:
+    var(--mark) left top/var(--arm) 1px,
+    var(--mark) left top/1px var(--arm),
+    var(--mark) right top/var(--arm) 1px,
+    var(--mark) right top/1px var(--arm),
+    var(--mark) left bottom/var(--arm) 1px,
+    var(--mark) left bottom/1px var(--arm),
+    var(--mark) right bottom/var(--arm) 1px,
+    var(--mark) right bottom/1px var(--arm);
+  background-repeat: no-repeat;
+  opacity: 0.78;
+  animation: compose-photo 0.58s var(--ease) both;
+}
+@keyframes compose-photo {
+  from {
+    opacity: 0;
+    scale: 1.09;
+  }
+  48% {
+    opacity: 0;
+  }
+  82% {
+    scale: 0.993;
+    opacity: 1;
+  }
+}
+.projection-counter i span,
+.film-caption small i span {
+  position: relative;
+  display: block;
+  height: 100%;
+  background: #bde3ff;
+  transition: width 0.48s var(--ease);
+}
+.projection-counter i span:after,
+.film-caption small i span:after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 50%;
+  translate: 50% -50%;
+  width: 13px;
+  height: 13px;
+  background: radial-gradient(
+    closest-side,
+    white 24%,
+    #9fd5ff80 42%,
+    transparent
+  );
+}
+.film-caption button svg {
+  transition: translate 0.28s var(--ease);
+}
+.film-caption button:enabled:first-child:hover svg {
+  translate: -4px;
+}
+.film-caption button:enabled:last-child:hover svg {
+  translate: 4px;
+}

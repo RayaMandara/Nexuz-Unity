@@ -209,6 +209,19 @@ const MemoryBook = ({ album, quiet }: { album: Photo[]; quiet: boolean }) => {
     return (
       <div className="binding">
         <div className="foil">
+          {[0, 1, 2, 3].map((i) => (
+            <svg
+              key={i}
+              aria-hidden
+              className={"foil-corner corner-" + i}
+              viewBox="0 0 72 72"
+              fill="none"
+              stroke="currentColor"
+            >
+              <path d="M6 68V40C6 24 27 28 22 36S6 23 20 15C28 10 44 14 64 6 M68 6H40C24 6 28 27 36 22S23 6 15 20C10 28 14 44 6 64" />
+              <path d="M6 6L12 8L8 12Z" fill="currentColor" />
+            </svg>
+          ))}
           <small>N E X U Z　 /　 R P L</small>
           <strong>
             {en ? "Memory" : "Buku"} <em>{en ? "Book" : "Kenangan"}</em>

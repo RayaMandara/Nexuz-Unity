@@ -1,3 +1,4 @@
+/* The navigation light and the travelling camera share this centre. */
 .starlight {
   position: relative;
   display: grid;
@@ -6,82 +7,42 @@
   height: 18px;
   pointer-events: none;
 }
-
-/* Two luminous layers deform independently around the same center. */
-.starlight:before,
-.paths i:after {
+.starlight canvas {
+  position: absolute;
+  width: 128px;
+  height: 80px;
+  max-width: none;
+}
+.starlight::before {
   content: "";
   position: absolute;
-  width: 15px;
-  height: 14px;
-  border-radius: 72% 28% 60% 40% / 41% 38% 62% 59%;
+  width: 118px;
+  height: 62px;
   background: radial-gradient(
-    ellipse at 56% 46%,
-    white 28%,
-    #f0ffff 53%,
-    #9fdfff 80%,
-    #527fff
+    ellipse closest-side,
+    #367eff62,
+    #225aff25 55%,
+    transparent
   );
-  filter: blur(0.95px);
-  animation: liquefy var(--pulse, 2.8s) var(--delay, 0s) ease-in-out infinite;
+  transition:
+    scale 0.45s var(--ease),
+    opacity 0.3s;
 }
-.starlight:before {
-  z-index: 1;
+[data-id="last"] .starlight::before {
+  background: radial-gradient(
+    ellipse closest-side,
+    #ffb64678,
+    #ff833526 55%,
+    transparent
+  );
 }
-.starlight:after {
-  content: "";
-  position: absolute;
-  width: 60px;
-  height: 54px;
-  background:
-    radial-gradient(
-      ellipse 14px 8px at 47% 52%,
-      white 15%,
-      #bdecff99 50%,
-      transparent
-    ),
-    radial-gradient(
-      ellipse 10px 15px at 53% 48%,
-      white 15%,
-      #95cfff88 55%,
-      transparent
-    ),
-    radial-gradient(ellipse closest-side, #bcefffaa, #579aff55 45%, transparent);
-  animation: radiance calc(var(--pulse, 2.8s) * 1.43) var(--delay, 0s)
-    ease-in-out infinite;
+:is(.light-link, .class-seal):is(:hover, :focus-visible) .starlight::before {
+  scale: 1.35;
 }
-@keyframes liquefy {
-  0%,
-  100% {
-    transform: rotate(-18deg) scale(1.18, 0.8);
+@media (max-width: 760px), (max-height: 530px) {
+  .light-link .starlight {
+    scale: 0.78;
   }
-  24% {
-    border-radius: 32% 68% 29% 71% / 62% 64% 36% 38%;
-    transform: rotate(26deg) scale(0.84, 1.12);
-  }
-  51% {
-    border-radius: 69% 31% 38% 62% / 74% 25% 75% 26%;
-    transform: rotate(-9deg) scale(1.12, 0.95);
-  }
-  78% {
-    border-radius: 32% 68% 79% 21% / 26% 38% 62% 74%;
-    transform: rotate(-48deg) scale(0.8, 1.23);
-  }
-}
-@keyframes radiance {
-  0%,
-  100% {
-    transform: rotate(-26deg) scale(1, 0.85);
-  }
-  36% {
-    transform: rotate(33deg) scale(1.16, 0.97);
-  }
-  73% {
-    transform: rotate(79deg) scale(0.86, 1.06);
-  }
-}
-.light-link:is(:hover, :focus-visible, :active, .entering) .starlight:after {
-  scale: 1.42;
 }
 
 .light-link {
@@ -90,7 +51,7 @@
   align-items: center;
   justify-content: center;
   height: 48px;
-  width: 48px;
+  width: 66px;
   pointer-events: auto;
   border-radius: 50%;
   font:
@@ -103,7 +64,8 @@
   position: absolute;
   top: calc(50% + 13px);
   width: max-content;
-  padding: 2px 3px 5px;
+  padding: 5px 3px 5px;
+  transition: translate 0.38s var(--ease);
   text-align: center;
   color: #fff;
   text-shadow: none;
@@ -115,12 +77,17 @@
 .light-link:is(:hover, :focus-visible) {
   z-index: 2;
 }
-.starlight:before,
-.starlight:after {
-  transition: scale 0.26s ease-out;
+/* Let the pointer follow a spiral out to the tips of its arms. */
+@media (hover: hover) {
+  .light-link:hover {
+    width: 102px;
+  }
 }
-.light-link:is(:hover, :focus-visible, :active, .entering) .starlight:before {
-  scale: 1.6;
+.light-link:is(:hover, :focus-visible) .light-name {
+  translate: 0 10px;
+}
+.light-link.entering .starlight {
+  visibility: hidden;
 }
 .entering .light-name {
   opacity: 0;
@@ -134,10 +101,10 @@
 
 .light-track {
   width: 52%;
-  height: 59%;
+  height: 56%;
   --tilt: -2deg;
   left: 50%;
-  top: 50%;
+  top: 49%;
   transform: translate(-50%, -50%) rotate(var(--tilt));
   z-index: 8;
 }
@@ -146,7 +113,7 @@
   inset: 0;
   --angle: 0deg;
   rotate: var(--angle);
-  border: 1px solid #b4d7ff42;
+  border: 1px solid #9fcfff52;
   border-radius: 50%;
 }
 .flight-lane[data-lane="1"] {
@@ -197,9 +164,7 @@
 /* Pause the whole lane to preserve spacing. */
 nav:has(.light-link:is(:hover, :focus-visible, :active, .entering)) .light-link,
 .pages[inert] .light-track .light-link,
-.pages[inert] .paths i:after,
-.pages[inert] .starlight:before,
-.pages[inert] .starlight:after {
+.pages[inert] .paths i:after {
   animation-play-state: paused;
 }
 .transit {
@@ -209,6 +174,11 @@ nav:has(.light-link:is(:hover, :focus-visible, :active, .entering)) .light-link,
   height: 100dvh;
   z-index: 9999;
   pointer-events: auto;
+  touch-action: none;
+  overscroll-behavior: none;
+}
+body:has(.transit) {
+  overflow: hidden;
 }
 
 @media (max-width: 1000px) {
@@ -230,8 +200,24 @@ nav:has(.light-link:is(:hover, :focus-visible, :active, .entering)) .light-link,
     gap: 13px;
   }
 }
-.space:has(.universe .entering) :is(.mast, .dock) {
+/* The camera takes over as the selected point comes into focus. */
+.space:has(.entering) :is(.mast, .sky-options),
+nav:has(.entering) .light-link:not(.entering),
+nav:has(.entering) .light-core {
   opacity: 0;
+  transition: opacity 0.36s ease-in;
+}
+.universe:has(.entering) .orbit-title {
+  opacity: 0;
+  transition: opacity 0.55s ease-in;
+}
+.light-link {
+  transition: opacity 0.35s ease;
+}
+@media (hover: hover) {
+  nav:has(.light-link:hover):not(:has(.entering)) .light-link:not(:hover) {
+    opacity: 0.72;
+  }
 }
 .orbit-dust {
   position: absolute;
@@ -248,22 +234,18 @@ nav:has(.light-link:is(:hover, :focus-visible, :active, .entering)) .light-link,
 }
 
 .paths i:after {
-  width: 10px;
-  height: 9px;
-  animation:
-    revolve var(--speed) linear infinite,
-    liquefy 2.7s ease-in-out infinite;
-}
-.space[data-paused="true"] :is(.starlight, .paths i)::after,
-.space[data-paused="true"] .starlight:before {
-  animation: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  .starlight:before,
-  .starlight:after,
-  .paths i:after {
-    animation: none;
-  }
+  position: absolute;
+  content: "";
+  width: 13px;
+  height: 13px;
+  background: radial-gradient(
+    closest-side,
+    white 12%,
+    #9eddff 24%,
+    #568bff42 55%,
+    transparent
+  );
+  animation: revolve var(--speed) linear infinite;
 }
 .mast .insignia {
   border-radius: 50%;
@@ -274,10 +256,7 @@ nav:has(.light-link:is(:hover, :focus-visible, :active, .entering)) .light-link,
   height: 54px;
   justify-content: center;
 }
-.mast .class-seal .starlight {
-  display: grid;
-  scale: 1;
-}
+
 .mast .insignia:is(:hover, :focus-visible) {
   transform: scale(1.08);
 }
@@ -328,6 +307,7 @@ nav:has(.light-link:is(:hover, :focus-visible, :active, .entering)) .light-link,
   visibility: hidden;
 }
 .light-core {
+  isolation: isolate;
   position: absolute;
   inset: 0;
   display: flex;
@@ -398,11 +378,8 @@ nav:has(.light-link:is(:hover, :focus-visible, :active, .entering)) .light-link,
   font-size: clamp(12px, 1.08vw, 17px);
   font-weight: 600;
 }
-.light-link[data-id="last"] .starlight {
-  filter: sepia(1) saturate(2.5);
-}
 .light-link[data-id="last"] .light-name {
-  color: var(--gold);
+  color: #ffe19c;
 }
 .light-link[aria-current] .light-name:before {
   content: "";
@@ -417,32 +394,13 @@ nav:has(.light-link:is(:hover, :focus-visible, :active, .entering)) .light-link,
 .mast .class-seal {
   position: relative;
 }
-.mast .class-seal:before,
-.mast .class-seal:after {
-  content: "";
-  position: absolute;
-  inset: 30% 0;
-  border: 1px solid #accdff9c;
-  border-radius: 50%;
-  rotate: -28deg;
-  transition:
-    rotate 0.5s ease,
-    inset 0.5s ease;
-}
-.mast .class-seal:after {
-  rotate: 27deg;
-  border-color: #8eb6ff6b;
-}
-.mast .class-seal:is(:hover, [aria-expanded="true"]):before {
-  rotate: 40deg;
-  inset: 20% 0;
-}
-.mast .class-seal:is(:hover, [aria-expanded="true"]):after {
-  rotate: -40deg;
-  inset: 20% 0;
-}
 .mast .class-seal .starlight {
-  scale: 1;
+  display: grid;
+  scale: 0.79;
+  transition: rotate 0.72s var(--ease);
+}
+.mast .class-seal[aria-expanded="true"] .starlight {
+  rotate: 145deg;
 }
 .space .sky-options {
   position: absolute;
@@ -475,13 +433,14 @@ nav:has(.light-link:is(:hover, :focus-visible, :active, .entering)) .light-link,
 .space .directory {
   overflow-x: clip;
 }
-.light-track .light-name:before {
+
+.light-track .light-name::before {
   content: "";
   position: absolute;
-  inset: -6px -12px;
+  inset: -4px -10px;
   z-index: -1;
-  background: radial-gradient(ellipse, #020b23aa 19%, transparent 74%);
   pointer-events: none;
+  background: radial-gradient(ellipse, #050d26b0 15%, transparent 72%);
 }
 .light-track .light-link {
   font-weight: 650;
@@ -526,6 +485,7 @@ nav:has(.light-link:is(:hover, :focus-visible, :active, .entering)) .light-link,
 @media (max-aspect-ratio: 1/1) {
   .light-track {
     --speed: 26s;
+    top: 50%;
   }
   .light-map {
     width: 71vw;
@@ -585,9 +545,7 @@ nav:has(.light-link:is(:hover, :focus-visible, :active, .entering)) .light-link,
   .light-map {
     height: 58svh;
   }
-  .light-track {
-    width: 59%;
-  }
+
   .light-link,
   .light-track .light-link {
     font-size: 11px;
@@ -647,6 +605,19 @@ nav:has(.light-link:is(:hover, :focus-visible, :active, .entering)) .light-link,
     line-height: 1.12;
   }
 }
+@media (max-aspect-ratio: 1/1) and (min-aspect-ratio: 2/3) {
+  .light-track {
+    width: 66%;
+    height: 49%;
+    top: 49%;
+  }
+}
+@media (min-aspect-ratio: 17/10) and (min-height: 541px) {
+  .light-track {
+    height: 54%;
+    top: 48%;
+  }
+}
 @media (max-width: 359px) {
   .universe .orbit-title h1 {
     font-size: min(16vw, 15cqh);
@@ -666,12 +637,37 @@ nav:has(.light-link:is(:hover, :focus-visible, :active, .entering)) .light-link,
     width: 74%;
   }
 }
+@media (max-aspect-ratio: 1/1) and (max-height: 700px) {
+  .light-track {
+    height: 49%;
+    top: 48%;
+    width: 69%;
+  }
+  .light-track .light-name {
+    top: calc(50% + 9px);
+  }
+  .light-track .starlight {
+    scale: 0.66;
+  }
+}
 @media (max-height: 540px) and (orientation: landscape) {
   .universe .orbit-title h1 {
     font-size: 20cqh;
   }
   .light-track {
-    height: 68%;
+    width: 54%;
+    height: 50%;
+    top: 47%;
+    --tilt: 0deg;
+  }
+  .light-track .light-name {
+    top: calc(50% + 8px);
+  }
+  .light-track .starlight {
+    scale: 0.65;
+  }
+  .light-track .flight-lane[data-lane="2"] {
+    --angle: -3deg;
   }
 }
 
@@ -693,5 +689,264 @@ nav:has(.light-link:is(:hover, :focus-visible, :active, .entering)) .light-link,
     max-height: 70dvh;
     overflow: auto;
     flex-wrap: nowrap;
+  }
+}
+
+/* A little reflected light along the rim of each print. */
+.photograph:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(
+    115deg,
+    transparent 35%,
+    #e8f4ff42 48%,
+    #fff1 51%,
+    transparent 65%
+  );
+  translate: -100% 0;
+  pointer-events: none;
+}
+.print-year {
+  position: absolute;
+  left: 10px;
+  top: 9px;
+  font: 650 10px Manrope;
+  letter-spacing: 0.15em;
+  color: white;
+  background: #080f24a8;
+  border: 1px solid #fff5;
+  padding: 2px 6px;
+  opacity: 0;
+  translate: 0 -6px;
+  transition:
+    opacity 0.32s,
+    translate 0.42s var(--ease);
+}
+.satellite:is(:hover, :focus-visible) .print-year {
+  opacity: 1;
+  translate: 0;
+}
+.satellite:is(:hover, :focus-visible) .photograph:before {
+  animation: print-flash 0.86s var(--ease) both;
+}
+@keyframes print-flash {
+  to {
+    translate: 100% 0;
+  }
+}
+.gathering {
+  justify-items: center;
+  gap: 24px;
+  text-align: center;
+}
+.space .gathering {
+  font-size: clamp(23px, 5vw, 34px);
+}
+:is(.orbit-title span, .light-core small, .edition, .story-intro small) i {
+  position: relative;
+}
+:is(.orbit-title span, .light-core small, .edition, .story-intro small)
+  i::after {
+  content: "";
+  position: absolute;
+  width: 12px;
+  height: 7px;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  background: radial-gradient(
+    ellipse,
+    white 16%,
+    #90deff99 35%,
+    transparent 71%
+  );
+  animation: year-glint 5.8s ease-in-out infinite;
+}
+@keyframes year-glint {
+  0%,
+  65%,
+  100% {
+    left: 0;
+    opacity: 0;
+  }
+  71% {
+    opacity: 1;
+  }
+  90% {
+    left: 100%;
+    opacity: 0;
+  }
+}
+.universe .nebula::before,
+.directory::before {
+  content: "";
+  position: absolute;
+  inset: 6% 5%;
+  background: url("/lightfold.svg") center/100% 100% no-repeat;
+  opacity: 0.75;
+  pointer-events: none;
+}
+.directory::before {
+  inset: 8% -4%;
+  opacity: 0.52;
+}
+@media (max-width: 650px) {
+  .print-year {
+    display: none;
+  }
+  .universe .nebula::before,
+  .directory::before {
+    inset: 10% -27%;
+  }
+}
+
+/* One photograph, already in the class album, develops behind the label. */
+.sky-glimpse {
+  position: absolute;
+  z-index: -1;
+  width: 77%;
+  height: 91%;
+  mask-image: radial-gradient(
+    ellipse closest-side,
+    black 30%,
+    #0008 69%,
+    transparent
+  );
+  overflow: hidden;
+}
+.sky-glimpse img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.55;
+  mix-blend-mode: luminosity;
+  animation: glimpse 0.65s var(--ease) both;
+}
+.sky-glimpse:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, #020925ce 14%, #07134796 54%, #19258220);
+}
+.light-map[data-preview="last"] .sky-glimpse img {
+  filter: grayscale(1);
+}
+.light-map[data-preview="last"] .sky-glimpse:after {
+  background: linear-gradient(0deg, #060512ec 11%, #110f18ad 53%, #ffc56f36);
+}
+@keyframes glimpse {
+  from {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+}
+@media (max-width: 760px) {
+  .light-map .light-link[aria-current] .starlight {
+    scale: 0.88;
+  }
+}
+
+/* Don't keep compositing the hidden page behind a photo or the directory. */
+.pages[inert] .year-orbit::before,
+.pages[inert]
+  :is(
+    .depth,
+    .quiz-sprinkles i,
+    .bell-projector i,
+    .bell-grain,
+    .story-scroll svg
+  ) {
+  animation-play-state: paused;
+}
+
+.reunion-sun {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -3;
+  opacity: var(--reunion, 0);
+  background:
+    radial-gradient(ellipse at 62% 114%, #ffb25799, transparent 43%),
+    radial-gradient(ellipse at 8% 10%, #f5c4754d, transparent 31%);
+}
+@media (prefers-reduced-motion: no-preference) and (pointer: fine) {
+  .universe .paths {
+    translate: calc(var(--mx, 0) * -13px) calc(var(--my, 0) * -9px);
+    transition: translate 0.8s var(--ease);
+  }
+  .universe .orbit-dust {
+    translate: calc(var(--mx, 0) * 14px) calc(var(--my, 0) * 10px);
+    transition: translate 0.8s var(--ease);
+  }
+}
+.orbit-hint > span {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.32;
+  text-wrap: pretty;
+}
+.orbit-hint svg {
+  flex: none;
+}
+.satellite:is(:hover, :focus-visible) .orbit-hint {
+  background: linear-gradient(transparent, #020619ee 48%);
+}
+@media (max-aspect-ratio: 1/1) {
+  .light-track .light-link,
+  .directory .light-name {
+    font-size: clamp(12px, 3.4vw, 15px);
+  }
+  .light-track .light-name,
+  .directory .light-name {
+    line-height: 1.17;
+    padding-block: 4px 9px;
+  }
+  .light-track .light-name {
+    max-width: 20vw;
+  }
+  .light-track,
+  .light-map {
+    --speed: 34s;
+  }
+  .light-track .light-link,
+  .light-map .light-link {
+    height: 56px;
+    width: clamp(56px, 18vw, 84px);
+  }
+}
+@media (hover: none) {
+  .light-link:hover:not(:focus-visible) .light-name {
+    translate: none;
+  }
+  nav:has(.light-link:hover:not(:active):not(:focus-visible)):not(
+      :has(.entering, :focus-visible)
+    )
+    .light-link {
+    animation-play-state: running;
+  }
+  .pages[inert] nav .light-link {
+    animation-play-state: paused !important;
+  }
+}
+
+@media (max-width: 359px) and (orientation: portrait) {
+  .light-track {
+    height: 53%;
+    width: 72%;
+  }
+  .light-track .light-name {
+    padding-block: 2px 4px;
+    max-width: 19vw;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .space .light-link,
+  .space .paths i:after,
+  .space .flight-lane:after {
+    animation: none !important;
   }
 }

@@ -371,7 +371,7 @@ body:has(.space[data-finale="true"]) {
   }
 }
 
-.bell-frame:first-child:before {
+.bell-reel > .bell-frame:first-child:before {
   content: "";
   position: absolute;
   inset: 18% 0;
@@ -565,5 +565,237 @@ body:has(.space[data-finale="true"]) {
     max-width: 58vw;
     font-size: 12px;
     line-height: 1.4;
+  }
+}
+
+/* The roll leaves a constellation in the dark above the names. */
+.bell-sky {
+  position: absolute;
+  width: min(59vw, 630px);
+  left: 50%;
+  translate: -50% 0;
+  top: clamp(30px, 6dvh, 84px);
+  z-index: 1;
+  pointer-events: none;
+}
+.bell-sky g {
+  color: #abcaff;
+  opacity: 0.36;
+  transition:
+    color 0.8s,
+    opacity 0.8s;
+}
+.bell-sky path {
+  stroke: currentColor;
+  stroke-width: 0.58;
+  opacity: 0.27;
+}
+.bell-sky circle:first-of-type {
+  opacity: 0;
+  transition: opacity 0.7s;
+}
+.bell-sky [data-lit="true"] {
+  color: #fff1cb;
+  opacity: 1;
+}
+.bell-sky [data-lit="true"] circle:first-of-type {
+  opacity: 1;
+  animation: roll-call 1.4s ease-out;
+}
+@keyframes roll-call {
+  from {
+    transform: scale(0.2);
+  }
+  40% {
+    transform: scale(1.8);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@media (max-width: 650px) {
+  .bell-sky {
+    top: max(var(--head), 10dvh);
+    width: 76vw;
+  }
+  .bell-sky circle:last-child {
+    scale: 1.45;
+  }
+}
+@media (max-height: 510px) and (orientation: landscape) {
+  .bell-sky {
+    width: 38vw;
+    top: 1vh;
+  }
+}
+
+/* Only the photos change. The side reels and song continue through the coda. */
+.bell-screen[data-closing="true"] :is(.bell-reel, .bell-sky) {
+  visibility: hidden;
+}
+.bell-cut {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  background: linear-gradient(90deg, #0005, #020309 21% 79%, #0005);
+}
+.bell-cut figure {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(16px, 3.7dvh, 44px);
+  padding: clamp(48px, 9dvh, 100px) 0 max(74px, 11dvh);
+}
+.bell-print {
+  display: grid;
+  max-width: 80vw;
+  min-height: 0;
+  position: relative;
+}
+.bell-print img {
+  width: auto;
+  max-width: min(78vw, 1320px);
+  height: auto;
+  min-height: 0;
+  max-height: 51dvh;
+  object-fit: contain;
+  filter: grayscale(1) contrast(1.02);
+  border: 1px solid #fbe4b846;
+  padding: 5px;
+  background: #0d0e12;
+}
+.bell-cut figcaption {
+  margin: 0 auto;
+  max-width: min(82vw, 760px);
+}
+.bell-cut figcaption small {
+  color: var(--gold);
+  letter-spacing: 0.24em;
+}
+.bell-cut figcaption p {
+  font: normal clamp(24px, min(3.5vw, 4.9dvh), 51px)/1.1 Instrument;
+  letter-spacing: -0.016em;
+  text-wrap: balance;
+  margin: 1.6dvh 0 0;
+}
+.bell-cut .bell-ending {
+  gap: 1.7dvh;
+  background: radial-gradient(ellipse at 50% 33%, #63350844, transparent 44%);
+  width: 100%;
+  padding: 4dvh 0 9dvh;
+}
+.bell-ending canvas {
+  width: min(100vw, 64dvh);
+  height: auto;
+  max-width: none;
+  margin: -6dvh 0 -7dvh;
+}
+.bell-cut .bell-seal {
+  font-size: min(16vw, 10dvh);
+  color: var(--gold);
+}
+.bell-cut .bell-ending h2 {
+  font-size: min(10vw, 7.8dvh);
+  max-width: 90vw;
+  font-style: normal;
+}
+.bell-cut .bell-ending p {
+  max-width: min(76vw, 460px);
+  line-height: 1.6;
+}
+.bell-cut .bell-ending small {
+  max-width: 76vw;
+}
+@media (max-height: 500px) {
+  .bell-cut figure {
+    flex-direction: row;
+    gap: 4vw;
+    padding: 0 0 4vh;
+  }
+  .bell-print img {
+    max-height: 57dvh;
+    max-width: 43vw;
+  }
+  .bell-cut figcaption {
+    margin: 0;
+    max-width: 37vw;
+    text-align: left;
+  }
+  .bell-cut figcaption p {
+    font-size: 6dvh;
+  }
+  .bell-cut .bell-ending {
+    padding-bottom: 14dvh;
+  }
+  .bell-cut .bell-ending p {
+    max-width: 66vw;
+    font-size: 3.4dvh;
+  }
+  .bell-cut .bell-ending small {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bell-cut figure {
+    animation: bell-expose 6.8s linear both;
+  }
+  .bell-print {
+    animation: bell-push 6.8s ease-in-out both;
+  }
+  .bell-cut .bell-ending > :not(canvas) {
+    animation: bell-ink 1.8s 2.1s ease both;
+  }
+  .bell-cut .bell-ending h2 {
+    animation-delay: 3s;
+  }
+  .bell-cut .bell-ending p,
+  .bell-cut .bell-ending small {
+    animation-delay: 3.8s;
+  }
+  .bell-screen[data-hold="true"] .bell-cut * {
+    animation-play-state: paused;
+  }
+}
+@keyframes bell-expose {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  17%,
+  84% {
+    opacity: 1;
+  }
+}
+@keyframes bell-push {
+  from {
+    transform: scale(0.955);
+  }
+  to {
+    transform: scale(1.025);
+  }
+}
+@keyframes bell-ink {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+.bell-print[data-ready="false"] img {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bell-print img {
+    transition: opacity 0.55s;
   }
 }

@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from "react";
 import Image from "next/image";
-import "./projects.css";
 import { supabase } from "@/lib/supabase";
 import { ArrowUpRight, Check, Clock } from "lucide-react";
 
@@ -69,6 +68,27 @@ export default function ProjectsGallery() {
               : "Yang paling seru itu waktu satu orang bilang, “Eh, bisa!” Terus semuanya ikut merapat ke layarnya."}
           </p>
         </div>
+        <svg
+          className="work-wiring"
+          viewBox="0 0 300 120"
+          aria-hidden
+          fill="none"
+          stroke="currentColor"
+        >
+          <path d="M2 84H50L74 60H91 M29 46H57L78 25H126M290 23H260L223 60H210M182 94H230L250 74H291" />
+          <path
+            className="work-current"
+            pathLength="1"
+            d="M2 84H50L74 60H91 M29 46H57L78 25H126M290 23H260L223 60H210M182 94H230L250 74H291"
+          />
+          <path
+            className="work-tag"
+            d="M127 39L101 60L127 81M162 22L139 98M175 39L201 60L175 81"
+            strokeWidth="3"
+          />
+          <circle cx="126" cy="25" r="3" />
+          <circle cx="182" cy="94" r="3" />
+        </svg>
         <div className="work-tabs">
           {filters.map(([id, title]) => (
             <button

@@ -47,13 +47,47 @@ export default function OrbitDust({ quiet, suspended }: DustProps) {
         ctx.arc(x, y, r, 0, Math.PI * 2);
         ctx.fill();
       }
+      // A single distant meteor in the existing dust pass, never a navigation light.
+      const cycle = Math.floor((t + 8) / 14),
+        flight = ((t + 8) % 14) - 12;
+      if (!quiet && flight > 0 && flight < 1.25) {
+        const k = flight / 1.25;
+        const size = Math.min(width * 0.23, 240);
+        const x =
+          width * (0.25 + ((cycle * 0.382 + 0.54) % 0.6)) - k * size * 1.85;
+        const y = height * (0.07 + ((cycle * 0.317) % 0.33)) + k * size * 0.72;
+        const gradient = ctx.createLinearGradient(
+          x,
+          y,
+          x + size,
+          y - size * 0.39,
+        );
+        gradient.addColorStop(0, "#fff");
+        gradient.addColorStop(0.16, "#b6ddff9c");
+        gradient.addColorStop(1, "#649bff00");
+        ctx.globalAlpha = Math.sin(k * Math.PI) * 0.87;
+        ctx.strokeStyle = gradient;
+        ctx.lineWidth = 1.15;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + size, y - size * 0.39);
+        ctx.stroke();
+        ctx.fillStyle = "#fff";
+        ctx.beginPath();
+        ctx.arc(x, y, 1.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.globalAlpha = 1;
     }
     function resize() {
-      const dpr = Math.min(devicePixelRatio, el.clientWidth < 700 ? 1.2 : 1.5);
       width = el.clientWidth;
       height = el.clientHeight;
       if (!width || !height) return;
+      const dpr = Math.min(
+        devicePixelRatio,
+        1.2,
+        Math.sqrt(1350000 / (width * height)),
+      );
       el.width = width * dpr;
       el.height = height * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -62,7 +96,7 @@ export default function OrbitDust({ quiet, suspended }: DustProps) {
     const observer = new ResizeObserver(resize);
     observer.observe(el);
     function tick(now: number) {
-      if (now - last > 32) {
+      if (now - last >= 40 && !document.querySelector(".transit")) {
         draw(now);
         last = now;
       }

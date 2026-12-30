@@ -146,7 +146,13 @@ export default function PhotoRoom({
         <header className="projection-head">
           <span className="projection-mark">Nexuz</span>
           <span className="projection-counter">
-            {pad(index + 1)} <i /> {pad(list.length)}
+            {pad(index + 1)}{" "}
+            <i>
+              <span
+                style={{ width: ((index + 1) / list.length) * 100 + "%" }}
+              />
+            </i>{" "}
+            {pad(list.length)}
           </span>
           <button
             className="print-action"

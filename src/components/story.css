@@ -126,7 +126,7 @@
   text-wrap: balance;
 }
 .story-intro h1 {
-  margin: 12px 0 22px;
+  margin: 12px 0 clamp(24px, 2.6vw, 48px);
 }
 .school-story em {
   color: var(--ice);
@@ -194,13 +194,13 @@
   z-index: -2;
   pointer-events: none;
 }
-.story-year-label:after {
+.year-orbit {
   content: "";
   position: absolute;
-  top: 19%;
-  left: -30%;
-  width: 150%;
-  height: 37%;
+  top: 25%;
+  left: -18%;
+  width: 136%;
+  height: 58%;
   border: 1px solid #699cff42;
   border-radius: 50%;
   rotate: -19deg;
@@ -208,6 +208,8 @@
   pointer-events: none;
 }
 .story-year h2 {
+  position: relative;
+  width: fit-content;
   font-size: min(13vw, 245px);
   font-variant-numeric: lining-nums;
   margin: 0.06em 0 0.2em;
@@ -308,7 +310,11 @@
   flex-direction: column;
   gap: 32px;
   padding: 56px var(--inset);
-  background: radial-gradient(ellipse 56% 58% at center, #103ab2, transparent);
+  background: radial-gradient(
+    ellipse 62% 50% at center,
+    #103ab2,
+    transparent 100%
+  );
 }
 .story-end h2 {
   font-size: min(9vw, 15vh);
@@ -349,7 +355,7 @@
   }
   .story-intro h1 {
     font-size: 21vw;
-    margin: 14px 0;
+    margin: 14px 0 22px;
   }
   .school-story small {
     font-size: 10px;
@@ -463,5 +469,112 @@
   .story-panorama span {
     max-width: 85%;
     font-size: 12px;
+  }
+}
+
+.year-orbit::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 30px;
+  height: 22px;
+  background: radial-gradient(
+    closest-side,
+    #fff 10%,
+    #a2ecff 17%,
+    #548bff82 42%,
+    transparent
+  );
+  offset-path: ellipse(50% 50% at center);
+  offset-distance: var(--phase);
+  animation: revolve 16s linear infinite;
+  --phase: 66%;
+}
+.story-year:nth-of-type(even) .year-orbit::before {
+  --phase: 27%;
+  animation-duration: 19s;
+}
+.story-intro em {
+  position: relative;
+}
+.story-ink {
+  position: absolute;
+  bottom: -0.048em;
+  left: -3%;
+  width: 106%;
+  height: auto;
+  stroke: var(--gold);
+  stroke-width: 1.65;
+  fill: none;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  animation: story-sign 1.2s 0.5s var(--ease) both;
+}
+@keyframes story-sign {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.story-progress {
+  background: linear-gradient(90deg, #204fdc, #73b8ff 88%, white);
+}
+.story-scroll svg {
+  animation: begin-story 3s ease-in-out infinite;
+}
+@keyframes begin-story {
+  0%,
+  35%,
+  60%,
+  100% {
+    translate: 0 0;
+  }
+  48% {
+    translate: 0 5px;
+  }
+}
+
+.story-year-label h2 em {
+  background: linear-gradient(155deg, #f1f8ff 10%, #a6caff 48%, #477eff 95%);
+  background-clip: text;
+  color: transparent;
+  padding-right: 0.08em;
+}
+.story-year[data-empty="true"] {
+  display: block;
+  text-align: center;
+  padding-bottom: 0;
+}
+.story-year[data-empty="true"] .story-year-label {
+  position: relative;
+  top: auto;
+  max-width: 660px;
+  margin: 0 auto;
+}
+.story-year[data-empty="true"] .story-archive {
+  display: none;
+}
+.story-year[data-empty="true"] :is(h2, small) {
+  margin-inline: auto;
+  justify-content: center;
+}
+.story-year[data-empty="true"] p {
+  text-wrap: balance;
+  margin: 0 auto;
+  max-width: 31ch;
+}
+.story-year[data-empty="true"] .story-year-label:before {
+  inset: -45% -65% -90%;
+  background: radial-gradient(ellipse closest-side, #144ac9a8, transparent);
+}
+.story-end {
+  position: relative;
+}
+@media (prefers-reduced-motion: reduce) {
+  .story-year .year-orbit::before {
+    animation: none;
   }
 }

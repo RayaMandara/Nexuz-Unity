@@ -1,12 +1,13 @@
 "use client";
 import { isHomeroomTeacher } from "@/lib/studentRole";
-import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  AnimatePresence,
-  MotionConfig,
-  motion,
-  useReducedMotion,
-} from "framer-motion";
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import {
   AudioLines,
   Volume2,
@@ -16,22 +17,36 @@ import {
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useLanguage, type Language } from "@/context/LanguageContext";
+import dynamic from "next/dynamic";
+import type { Student } from "@/components/StudentList";
 import Orbit, { type Photo } from "@/components/Orbit";
-import Gallery from "@/components/Gallery";
 import PhotoRoom from "@/components/PhotoRoom";
-import StudentList, { type Student } from "@/components/StudentList";
 import MusicPlayer from "@/components/MusicPlayer";
 import FloatingMenu from "@/components/FloatingMenu";
-import Arcade from "@/components/Arcade";
-import MemoryBook from "@/components/MemoryBook";
-import ProjectsGallery from "@/components/ProjectsGallery";
-import Timeline from "@/components/Timeline";
 import "./space.css";
+import "@/components/projects.css";
 import "./reunion.css";
 import "./celestial.css";
 import OrbitDust from "@/components/OrbitDust";
 import LightNav from "@/components/LightNav";
-import LastBell from "@/components/LastBell";
+import SilkLight from "@/components/SilkLight";
+
+const scenes = {
+  timeline: () => import("@/components/Timeline"),
+  siswa: () => import("@/components/StudentList"),
+  games: () => import("@/components/Arcade"),
+  kenangan: () => import("@/components/MemoryBook"),
+  last: () => import("@/components/LastBell"),
+  galeri: () => import("@/components/Gallery"),
+  projek: () => import("@/components/ProjectsGallery"),
+};
+const Timeline = dynamic(scenes.timeline);
+const StudentList = dynamic(scenes.siswa);
+const Arcade = dynamic(scenes.games);
+const MemoryBook = dynamic(scenes.kenangan);
+const LastBell = dynamic(scenes.last);
+const Gallery = dynamic(scenes.galeri);
+const ProjectsGallery = dynamic(scenes.projek);
 
 const cover: Photo = {
   id: -1,
@@ -49,6 +64,13 @@ const sections = [
   "kenangan",
   "last",
 ];
+const preference = "(prefers-reduced-motion: reduce)";
+function watchMotion(notify: () => void) {
+  const media = window.matchMedia(preference);
+  media.addEventListener("change", notify);
+  return () => media.removeEventListener("change", notify);
+}
+const needsRoster = (id: string) => ["siswa", "last", "games"].includes(id);
 type Show = { list: Photo[]; index: number; origin?: DOMRect };
 export default function Home() {
   const { language, t, changeLanguage } = useLanguage();
@@ -68,8 +90,11 @@ export default function Home() {
   const [year, setYear] = useState("");
   const [search, setSearch] = useState("");
   const [settings, setSettings] = useState(false);
-  const reduced = useReducedMotion();
-  const quiet = !!reduced;
+  const quiet = useSyncExternalStore(
+    watchMotion,
+    () => window.matchMedia(preference).matches,
+    () => false,
+  );
   const menuTrigger = useRef<HTMLButtonElement>(null);
   const closeMenu = useRef<HTMLButtonElement>(null);
   function dismissMenu() {
@@ -134,24 +159,52 @@ export default function Home() {
       alive = false;
     };
   }, []);
-  const needPeople = ["siswa", "last", "games"].includes(page);
+  const [prepareRoster, setPrepareRoster] = useState(false);
+  const needPeople = needsRoster(page);
+  const loadRoster = prepareRoster || needPeople;
   useEffect(() => {
-    if (!needPeople || roster) return;
+    // A small metadata-only query while idle. No photo downloads on home.
+    const timer = window.setTimeout(() => setPrepareRoster(true), 1200);
+    return () => clearTimeout(timer);
+  }, []);
+  useEffect(() => {
+    if (!loadRoster || roster) return;
     let live = true;
     supabase
       .from("students")
-      .select("*")
+      .select(
+        "id,name,nickname,aka,hobby,dream,quote,jurusan,role,is_teacher,gender,image_position_x,image_position_y,enable_sad_emoji",
+      )
       .order("id")
       .then(({ data, error }) => {
         if (live) {
           setFailed(!!error);
-          setRoster(data || []);
+          setRoster(
+            (data || []).map((person) => ({
+              ...person,
+              photo: "/api/portraits/" + person.id,
+            })),
+          );
         }
       });
     return () => {
       live = false;
     };
-  }, [needPeople, roster]);
+  }, [loadRoster, roster]);
+  // Let the first portraits travel with the camera, not ahead of every visit.
+  const [approach, setApproach] = useState("");
+  useEffect(() => {
+    if (!roster || !needsRoster(approach)) return;
+    const first =
+      approach === "games"
+        ? roster.filter((person) => !isHomeroomTeacher(person))
+        : roster;
+    first.slice(0, approach === "siswa" ? 8 : 5).forEach((person) => {
+      const img = new Image();
+      img.fetchPriority = "high";
+      img.src = person.photo;
+    });
+  }, [roster, approach]);
   useEffect(() => {
     const route = () => {
       const hash = location.hash.slice(1);
@@ -213,6 +266,15 @@ export default function Home() {
     labels,
     page,
     quiet,
+    onDepart: (id: string) => {
+      if (needsRoster(id)) {
+        setPrepareRoster(true);
+        setApproach(id);
+      }
+      // Fetch the destination while the camera is travelling.
+      if (id in scenes)
+        void scenes[id as keyof typeof scenes]().catch(() => {});
+    },
     onArrive: arrive,
   };
   const close = () => {
@@ -231,13 +293,14 @@ export default function Home() {
         <header className="mast">
           <button
             className="insignia class-seal"
+            data-id={page}
             ref={menuTrigger}
             onClick={showMenu ? dismissMenu : revealMenu}
             aria-controls="orbit-directory"
             aria-expanded={showMenu}
             aria-label={en ? "Orbit navigation" : "Navigasi orbit"}
           >
-            <span className="starlight" aria-hidden />
+            <SilkLight amber={page === "last"} />
           </button>
           <div className="head-tools">
             {page === "last" ? (
@@ -315,7 +378,7 @@ export default function Home() {
               }}
             >
               <OrbitDust quiet={quiet} />
-              <LightNav {...destinations} mode="map" />
+              <LightNav {...destinations} mode="map" memories={album} />
               <div className="sky-options">
                 <button
                   className="sky-adjust"
@@ -380,11 +443,25 @@ export default function Home() {
               />
             )}
             {needPeople && page !== "last" && !roster && (
-              <p className="wait">{t("profile_loading")}</p>
+              <p className="wait gathering" role="status">
+                <SilkLight seed={3} />
+                {en
+                  ? "Getting everyone together…"
+                  : "Sebentar, kita kumpul dulu…"}
+              </p>
             )}
             {needPeople && page !== "last" && failed && (
               <p className="wait">
                 {en ? "Could not load profiles" : "Profil belum bisa dimuat."}
+                <button
+                  className="ml-3 underline"
+                  onClick={() => {
+                    setFailed(false);
+                    setRoster(null);
+                  }}
+                >
+                  {en ? "Retry" : "Coba lagi"}
+                </button>
               </p>
             )}
             {page === "siswa" && roster && !failed && (
@@ -402,7 +479,7 @@ export default function Home() {
             )}
             {page === "projek" && <ProjectsGallery />}
             {page === "kenangan" && <MemoryBook album={album} quiet={quiet} />}
-            {page === "games" && roster && (
+            {page === "games" && roster && !failed && (
               <Arcade
                 quiet={quiet}
                 blocked={showMenu || music}
@@ -422,7 +499,7 @@ export default function Home() {
                 roster={roster ?? []}
                 en={en}
                 quiet={quiet}
-                blocked={!roster}
+                blocked={!roster || showMenu}
                 failed={failed}
               />
             )}

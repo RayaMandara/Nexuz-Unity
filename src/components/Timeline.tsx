@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { useLanguage } from "@/context/LanguageContext";
 import { Print, pad, type Photo } from "./Orbit";
 import "./story.css";
+import { storyYears } from "@/lib/storyYears";
 
 type Entry = {
   id: number;
@@ -23,16 +24,20 @@ type Props = {
 
 const memories: Record<string, [string, string]> = {
   "2024": [
-    "Kapan, ya, kita mulai hafal suara ketawa masing-masing?",
-    "Back then we had to ask each other’s names. Now a laugh is enough.",
+    "Pas MPLS, kita masih sibuk menghafal nama. Waktu Agustusan, kita sudah teriak memanggilnya dari jauh.",
+    "At orientation we were still learning names. By August we were shouting them across the schoolyard.",
   ],
   "2025": [
-    "Di antara semua foto perjalanan ini, aku paling ingat suara kita di jalan pulang.",
-    "Of all the things we saw on those trips, what I remember most is how we sounded on the way home.",
+    "Masih ingat waktu study tour? Aku mulai lupa urutan tempat yang kita datangi. Tapi aku ingat siapa yang duduk di sebelahku.",
+    "I’ve forgotten the order of the stops on our study tour. I still remember who sat next to me.",
   ],
   "2026": [
     "Lucu, ya. Dulu kita cari tempat bagus buat foto. Sekarang, yang paling ingin kusimpan justru kelas kita.",
     "We used to look for beautiful places to take pictures. Now the place I most want to remember is our classroom.",
+  ],
+  "2027": [
+    "Suatu hari nanti, kita harus cari tanggal yang cocok cuma buat ketemu. Dulu, kita tinggal berangkat sekolah.",
+    "Someday we’ll have to find a date that works for everyone. We used to just show up for school.",
   ],
 };
 
@@ -42,10 +47,7 @@ export default function Timeline({ album, pending, quiet, open }: Props) {
   const [events, setEvents] = useState<Entry[]>([]);
   const [failed, setFailed] = useState(false);
   const story = useRef<HTMLElement>(null);
-  const { scrollYProgress } = useScroll({
-    target: story,
-    offset: ["start start", "end end"],
-  });
+  const { scrollYProgress } = useScroll();
   const zoom = useTransform(scrollYProgress, [0, 0.18], [1, 1.035]);
   useEffect(() => {
     let active = true;
@@ -77,9 +79,7 @@ export default function Timeline({ album, pending, quiet, open }: Props) {
     photos.find((p) => p.title.toLowerCase() === "the beginning") ??
     photos[0] ??
     album[0];
-  const years = Array.from(
-    new Set([...photos, ...events].map((item) => String(item.year))),
-  ).sort();
+  const years = storyYears;
   const translated = t("timeline_data");
   const reveal = quiet
     ? {}
@@ -125,7 +125,16 @@ export default function Timeline({ album, pending, quiet, open }: Props) {
             NEXUZ UNITY <i /> 2024 — 2027
           </small>
           <h1>
-            {en ? "Our" : "Cerita"} <em>{en ? "story." : "kita."}</em>
+            {en ? "Our" : "Cerita"}{" "}
+            <em>
+              {en ? "story." : "kita."}
+              <svg className="story-ink" aria-hidden viewBox="0 0 220 26">
+                <path
+                  pathLength="1"
+                  d="M3 19 Q85 1 212 6 Q129 10 96 20 Q129 14 179 14"
+                />
+              </svg>
+            </em>
           </h1>
           <p>
             {en
@@ -155,12 +164,17 @@ export default function Timeline({ album, pending, quiet, open }: Props) {
           (p) => String(p.year) === year && p !== intro,
         );
         return (
-          <div className="story-year" key={year}>
+          <div
+            className="story-year"
+            key={year}
+            data-empty={!entries.length && !frames.length}
+          >
             <div className="story-year-label">
               <small>
                 {en ? "Chapter" : "Bab"} {pad(index + 1)} <i /> RPL
               </small>
               <h2>
+                <i className="year-orbit" aria-hidden />
                 {year.slice(0, 2)}
                 <em>{year.slice(2)}</em>
               </h2>
@@ -196,6 +210,7 @@ export default function Timeline({ album, pending, quiet, open }: Props) {
                     <div>
                       <Print
                         photo={photo}
+                        lazy
                         sizes="(max-width:740px) 92vw, 54vw"
                       />
                       <Maximize2 size={19} />
