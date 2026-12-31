@@ -254,7 +254,7 @@ export default function AdminPage() {
         (s) => isHomeroomTeacher(s) && s.id !== currentId,
       );
       if (existingTeacher) {
-        alert("❌ Wali Kelas sudah ada! Hanya boleh 1 Wali Kelas.");
+        alert("Kelas ini sudah memiliki wali kelas.");
         return false;
       }
     }
@@ -264,7 +264,7 @@ export default function AdminPage() {
         (s) => s.role === "ketua" && s.id !== currentId,
       );
       if (existingKetua) {
-        alert("❌ Ketua Kelas sudah ada! Hanya boleh 1 Ketua Kelas.");
+        alert("Ketua kelas sudah ditetapkan.");
         return false;
       }
     }
@@ -274,7 +274,7 @@ export default function AdminPage() {
         (s) => s.role === "wakil" && s.id !== currentId,
       );
       if (existingWakil) {
-        alert("❌ Wakil Ketua sudah ada! Hanya boleh 1 Wakil Ketua.");
+        alert("Wakil ketua kelas sudah ditetapkan.");
         return false;
       }
     }
@@ -287,7 +287,7 @@ export default function AdminPage() {
             s.id !== currentId,
         ).length || 0;
       if (existingSekretaris >= 2) {
-        alert("❌ Sekretaris sudah mencapai 2 orang! Tidak bisa tambah lagi.");
+        alert("Kelas ini sudah memiliki dua sekretaris.");
         return false;
       }
     }
@@ -300,7 +300,7 @@ export default function AdminPage() {
             s.id !== currentId,
         ).length || 0;
       if (existingBendahara >= 2) {
-        alert("❌ Bendahara sudah mencapai 2 orang! Tidak bisa tambah lagi.");
+        alert("Kelas ini sudah memiliki dua bendahara.");
         return false;
       }
     }
@@ -316,7 +316,7 @@ export default function AdminPage() {
     const newStudent = { ...student, id: Date.now(), jurusan: "RPL" };
     const { error } = await supabase.from("students").insert([newStudent]);
     if (error) {
-      alert("Gagal menambah siswa: " + error.message);
+      alert("Gagal menambahkan siswa: " + error.message);
       return false;
     }
     await loadStudents();
@@ -332,7 +332,7 @@ export default function AdminPage() {
       .update({ ...updatedData, jurusan: "RPL" })
       .eq("id", id);
     if (error) {
-      alert("Gagal update siswa: " + error.message);
+      alert("Gagal memperbarui siswa: " + error.message);
       return false;
     }
     await loadStudents();
@@ -343,10 +343,10 @@ export default function AdminPage() {
     if (!confirm("Yakin ingin menghapus siswa ini?")) return false;
     const voice=await fetch("/api/voice?student="+id,{cache:"no-store"}).catch(()=>null);
     if(!voice?.ok){alert("Tidak bisa memeriksa rekaman siswa. Coba lagi.");return false;}
-    if((await voice.json()).url){alert("Hapus rekaman suara siswa terlebih dahulu agar file tidak tertinggal.");return false;}
+    if((await voice.json()).url){alert("Hapus rekaman suara siswa terlebih dahulu.");return false;}
     const { error } = await supabase.from("students").delete().eq("id", id);
     if (error) {
-      alert("Gagal hapus siswa: " + error.message);
+      alert("Gagal menghapus siswa: " + error.message);
       return false;
     }
     await loadStudents();
@@ -373,7 +373,7 @@ export default function AdminPage() {
         .upload(fileName, file);
 
       if (uploadError) {
-        alert("Gagal upload file ke storage: " + uploadError.message);
+        alert("Berkas gagal diunggah: " + uploadError.message);
         return false;
       }
 
@@ -393,7 +393,7 @@ export default function AdminPage() {
         .from("gallery")
         .insert([newItem]);
       if (dbError) {
-        alert("Gagal menambah foto: " + dbError.message);
+        alert("Gagal menambahkan foto: " + dbError.message);
         return false;
       }
       await loadGallery();
@@ -414,7 +414,7 @@ export default function AdminPage() {
       .update(updatedData)
       .eq("id", id);
     if (error) {
-      alert("Gagal update foto: " + error.message);
+      alert("Gagal memperbarui foto: " + error.message);
       return false;
     }
     await loadGallery();
@@ -425,7 +425,7 @@ export default function AdminPage() {
     if (!confirm("Yakin ingin menghapus foto ini?")) return false;
     const { error } = await supabase.from("gallery").delete().eq("id", id);
     if (error) {
-      alert("Gagal hapus foto: " + error.message);
+      alert("Gagal menghapus foto: " + error.message);
       return false;
     }
     await loadGallery();
@@ -437,7 +437,7 @@ export default function AdminPage() {
     const newItem = { ...item, id: Date.now() };
     const { error } = await supabase.from("timeline").insert([newItem]);
     if (error) {
-      alert("Gagal menambah event: " + error.message);
+      alert("Gagal menambahkan cerita: " + error.message);
       return false;
     }
     await loadTimeline();
@@ -453,7 +453,7 @@ export default function AdminPage() {
       .update(updatedData)
       .eq("id", id);
     if (error) {
-      alert("Gagal update event: " + error.message);
+      alert("Gagal memperbarui cerita: " + error.message);
       return false;
     }
     await loadTimeline();
@@ -461,10 +461,10 @@ export default function AdminPage() {
   };
 
   const deleteTimeline = async (id: number) => {
-    if (!confirm("Yakin ingin menghapus event ini?")) return false;
+    if (!confirm("Yakin ingin menghapus cerita ini?")) return false;
     const { error } = await supabase.from("timeline").delete().eq("id", id);
     if (error) {
-      alert("Gagal hapus event: " + error.message);
+      alert("Gagal menghapus cerita: " + error.message);
       return false;
     }
     await loadTimeline();
@@ -476,7 +476,7 @@ export default function AdminPage() {
     if (!confirm("Yakin ingin menghapus pesan ini?")) return false;
     const { error } = await supabase.from("memories").delete().eq("id", id);
     if (error) {
-      alert("Gagal hapus pesan: " + error.message);
+      alert("Gagal menghapus pesan: " + error.message);
       return false;
     }
     await loadMemories();
@@ -503,7 +503,7 @@ export default function AdminPage() {
         .upload(fileName, file);
 
       if (uploadError) {
-        alert("Gagal upload file ke storage: " + uploadError.message);
+        alert("Berkas gagal diunggah: " + uploadError.message);
         return false;
       }
 
@@ -521,7 +521,7 @@ export default function AdminPage() {
 
       const { error: dbError } = await supabase.from("songs").insert([newSong]);
       if (dbError) {
-        alert("Gagal menambah lagu ke database: " + dbError.message);
+        alert("Gagal menambahkan lagu ke database: " + dbError.message);
         return false;
       }
       await loadSongs();
@@ -545,7 +545,7 @@ export default function AdminPage() {
 
     const { error } = await supabase.from("songs").delete().eq("id", id);
     if (error) {
-      alert("Gagal hapus lagu: " + error.message);
+      alert("Gagal menghapus lagu: " + error.message);
       return false;
     }
     await loadSongs();
@@ -572,7 +572,7 @@ export default function AdminPage() {
         .upload(fileName, file);
 
       if (uploadError) {
-        alert("Gagal upload gambar: " + uploadError.message);
+        alert("Gagal mengunggah gambar: " + uploadError.message);
         return false;
       }
 
@@ -591,14 +591,14 @@ export default function AdminPage() {
         .from("projects")
         .insert([newProject]);
       if (dbError) {
-        alert("Gagal menambah projek: " + dbError.message);
+        alert("Gagal menambahkan proyek: " + dbError.message);
         return false;
       }
       await loadProjects();
       return true;
     } catch (err) {
       console.error("Error adding project:", err);
-      alert("Terjadi kesalahan saat menambah projek");
+      alert("Terjadi kesalahan saat menambah proyek.");
       return false;
     }
   };
@@ -626,7 +626,7 @@ export default function AdminPage() {
           .upload(fileName, file);
 
         if (uploadError) {
-          alert("Gagal upload gambar: " + uploadError.message);
+          alert("Gagal mengunggah gambar: " + uploadError.message);
           return false;
         }
 
@@ -646,23 +646,23 @@ export default function AdminPage() {
         .eq("id", id);
 
       if (error) {
-        alert("Gagal update projek: " + error.message);
+        alert("Gagal memperbarui proyek: " + error.message);
         return false;
       }
       await loadProjects();
       return true;
     } catch (err) {
       console.error("Error updating project:", err);
-      alert("Terjadi kesalahan saat update projek");
+      alert("Terjadi kesalahan saat memperbarui proyek.");
       return false;
     }
   };
 
   const deleteProject = async (id: number) => {
-    if (!confirm("Yakin ingin menghapus projek ini?")) return false;
+    if (!confirm("Yakin ingin menghapus proyek ini?")) return false;
     const { error } = await supabase.from("projects").delete().eq("id", id);
     if (error) {
-      alert("Gagal hapus projek: " + error.message);
+      alert("Gagal menghapus proyek: " + error.message);
       return false;
     }
     await loadProjects();
@@ -694,7 +694,7 @@ export default function AdminPage() {
           .upload(fileName, file);
 
         if (uploadError) {
-          alert("Gagal upload gambar game: " + uploadError.message);
+          alert("Gagal mengunggah gambar game: " + uploadError.message);
           return false;
         }
 
@@ -715,7 +715,7 @@ export default function AdminPage() {
 
       const { error: dbError } = await supabase.from("games").insert([newGame]);
       if (dbError) {
-        alert("Gagal menambah game: " + dbError.message);
+        alert("Gagal menambahkan game: " + dbError.message);
         return false;
       }
       await loadGames();
@@ -750,7 +750,7 @@ export default function AdminPage() {
           .upload(fileName, file);
 
         if (uploadError) {
-          alert("Gagal upload gambar: " + uploadError.message);
+          alert("Gagal mengunggah gambar: " + uploadError.message);
           return false;
         }
 
@@ -767,14 +767,14 @@ export default function AdminPage() {
         .eq("id", id);
 
       if (error) {
-        alert("Gagal update game: " + error.message);
+        alert("Gagal memperbarui game: " + error.message);
         return false;
       }
       await loadGames();
       return true;
     } catch (err) {
       console.error("Error updating game:", err);
-      alert("Terjadi kesalahan saat update game");
+      alert("Terjadi kesalahan saat memperbarui game");
       return false;
     }
   };
@@ -783,7 +783,7 @@ export default function AdminPage() {
     if (!confirm("Yakin ingin menghapus game ini?")) return false;
     const { error } = await supabase.from("games").delete().eq("id", id);
     if (error) {
-      alert("Gagal hapus game: " + error.message);
+      alert("Gagal menghapus game: " + error.message);
       return false;
     }
     await loadGames();
@@ -800,7 +800,7 @@ export default function AdminPage() {
   if (isLoading) {
     return (
       <div className="min-h-screen bg-black flex items-center justify-center">
-        <div className="text-white">Loading...</div>
+        <div className="text-white">Memuat…</div>
       </div>
     );
   }
@@ -908,7 +908,7 @@ export default function AdminPage() {
             }`}
           >
             <FolderGit2 className="w-4 h-4" />
-            Projek ({projects.length})
+            Proyek ({projects.length})
           </button>
           <button
             onClick={() => setActiveTab("games")}
@@ -1265,9 +1265,9 @@ export default function AdminPage() {
             {songs.length === 0 ? (
               <div className="text-center py-12 text-gray-400">
                 <Music className="w-12 h-12 mx-auto mb-3 opacity-50" />
-                <p>Belum ada lagu. Tambah lagu pertama kamu!</p>
+                <p>Belum ada lagu di daftar putar.</p>
                 <p className="text-xs mt-2 text-gray-500">
-                  Upload file MP3 (max 10MB)
+                  Unggah berkas MP3 hingga 10 MB
                 </p>
               </div>
             ) : (
@@ -1308,11 +1308,11 @@ export default function AdminPage() {
           </div>
         )}
 
-        {/* Projek */}
+        {/* Proyek */}
         {activeTab === "projek" && (
           <div>
             <div className="flex justify-between items-center mb-6 flex-wrap gap-4">
-              <h2 className="text-xl font-bold text-white">Manajemen Projek</h2>
+              <h2 className="text-xl font-bold text-white">Manajemen Proyek</h2>
               <button
                 onClick={() => {
                   setModalType("add");
@@ -1322,14 +1322,14 @@ export default function AdminPage() {
                 className="flex items-center gap-2 bg-white text-black px-4 py-2 rounded-lg hover:bg-gray-200 transition"
               >
                 <Plus className="w-4 h-4" />
-                Tambah Projek
+                Tambah Proyek
               </button>
             </div>
 
             {projects.length === 0 ? (
               <div className="text-center py-12 text-gray-400">
                 <FolderGit2 className="w-12 h-12 mx-auto mb-3 opacity-50" />
-                <p>Belum ada projek. Tambah projek pertama!</p>
+                <p>Belum ada proyek.</p>
               </div>
             ) : (
               <div className="grid admin-grid">
@@ -1371,11 +1371,11 @@ export default function AdminPage() {
                             className="inline-flex items-center gap-1 text-xs text-blue-400 hover:text-blue-300 hover:underline mt-1 transition-colors"
                           >
                             <ExternalLink className="w-3 h-3" />
-                            Lihat Projek
+                            Lihat Proyek
                           </a>
                         ) : (
                           <span className="inline-block text-xs text-gray-600 mt-1">
-                            Tidak ada link
+                            Tautan belum tersedia
                           </span>
                         )}
                       </div>
@@ -1426,7 +1426,7 @@ export default function AdminPage() {
             {games.length === 0 ? (
               <div className="text-center py-12 text-gray-400">
                 <Gamepad2 className="w-12 h-12 mx-auto mb-3 opacity-50" />
-                <p>Belum ada game. Tambah game pertama!</p>
+                <p>Belum ada game.</p>
               </div>
             ) : (
               <div className="grid admin-grid">
@@ -1463,7 +1463,7 @@ export default function AdminPage() {
                           </a>
                         ) : (
                           <span className="inline-block text-xs text-gray-600 mt-1">
-                            Tidak ada link
+                            Tautan belum tersedia
                           </span>
                         )}
                       </div>
@@ -1575,11 +1575,11 @@ function ModalForm({ type, data, tab, storyYear, onClose, onSave }: any) {
     // Handle audio upload (field "url")
     if (fieldName === "url") {
       if (file.type !== "audio/mpeg") {
-        alert("File harus berformat MP3!");
+        alert("Pilih berkas MP3.");
         return;
       }
       if (file.size > 10 * 1024 * 1024) {
-        alert("Ukuran file terlalu besar! Maksimal 10MB.");
+        alert("Ukuran berkas maksimal 10 MB.");
         return;
       }
       setUploading(true);
@@ -1635,7 +1635,7 @@ function ModalForm({ type, data, tab, storyYear, onClose, onSave }: any) {
       };
       reader.readAsDataURL(file);
     } else {
-      alert("File harus berupa gambar!");
+      alert("Pilih berkas gambar.");
     }
   };
 
@@ -1699,7 +1699,7 @@ function ModalForm({ type, data, tab, storyYear, onClose, onSave }: any) {
       { name: "dream", label: "Cita-cita", type: "text", required: true },
       {
         name: "quote",
-        label: "Quote/Kata-Kata",
+        label: "Kutipan",
         type: "textarea",
         required: true,
       },
@@ -1763,13 +1763,13 @@ function ModalForm({ type, data, tab, storyYear, onClose, onSave }: any) {
     projek: [
       {
         name: "image_url",
-        label: "Gambar Projek",
+        label: "Gambar Proyek",
         type: "file",
         required: type === "add",
       },
       {
         name: "name",
-        label: "Nama Projek",
+        label: "Nama Proyek",
         type: "text",
         required: true,
         placeholder: "Contoh: Perpustakaan Online",
@@ -1779,7 +1779,7 @@ function ModalForm({ type, data, tab, storyYear, onClose, onSave }: any) {
         label: "Deskripsi",
         type: "textarea",
         required: true,
-        placeholder: "Deskripsi Projek",
+        placeholder: "Deskripsi Proyek",
       },
       {
         name: "tech_stack",
@@ -1790,7 +1790,7 @@ function ModalForm({ type, data, tab, storyYear, onClose, onSave }: any) {
       },
       {
         name: "project_link",
-        label: "Link Projek (opsional)",
+        label: "Tautan proyek (opsional)",
         type: "text",
         required: false,
         placeholder: "https://...",
@@ -1837,7 +1837,7 @@ function ModalForm({ type, data, tab, storyYear, onClose, onSave }: any) {
       },
       {
         name: "game_url",
-        label: "Link Game",
+        label: "Tautan game",
         type: "text",
         required: true,
         placeholder: "https://...",
@@ -1864,7 +1864,7 @@ function ModalForm({ type, data, tab, storyYear, onClose, onSave }: any) {
                   : tab === "musik"
                     ? "Musik"
                     : tab === "projek"
-                    ? "Projek"
+                    ? "Proyek"
                     : "Game"}
           </h3>
           <button onClick={onClose} className="text-gray-400 hover:text-white">
@@ -1895,10 +1895,10 @@ function ModalForm({ type, data, tab, storyYear, onClose, onSave }: any) {
                   >
                     <Upload className="w-4 h-4" />
                     {uploading
-                      ? "Uploading..."
+                      ? "Mengunggah…"
                       : formData[field.name]
-                        ? "Ganti File"
-                        : "Pilih File"}
+                        ? "Ganti berkas"
+                        : "Pilih berkas"}
                   </button>
 
                   {(formData[field.name] && !uploading && field.name === "src") ||

@@ -10,7 +10,7 @@ import {
   Search,
   X,
 } from "lucide-react";
-import { motion } from "framer-motion";
+import { motion, useMotionValue, useSpring } from "framer-motion";
 import { Print, pad, type Photo } from "./Orbit";
 import "./gallery.css";
 
@@ -45,6 +45,8 @@ export default function Gallery({
   const [selected, select] = useState(0);
   const rail = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number } | null>(null);
+  const pull = useMotionValue(0);
+  const offset = useSpring(pull, { stiffness: 385, damping: 33, mass: 0.55 });
   const moved = useRef(false);
   const wheel = useRef({ amount: 0, time: 0, last: 0 });
   const count = photos.length;
@@ -181,8 +183,9 @@ export default function Gallery({
               <Print photo={current} />
             </motion.div>
           </div>
-          <div
+          <motion.div
             className="film-stage"
+            style={quiet ? undefined : { x: offset }}
             onWheel={(e) => {
               if (e.ctrlKey || blocked) return;
               const now = performance.now(),
@@ -202,6 +205,7 @@ export default function Gallery({
               }
             }}
             onPointerDown={(e) => {
+              pull.set(0);
               moved.current = false;
               if (!e.isPrimary || e.button !== 0) {
                 drag.current = null;
@@ -210,10 +214,20 @@ export default function Gallery({
               drag.current = { x: e.clientX, y: e.clientY };
               (e.target as HTMLElement).setPointerCapture(e.pointerId);
             }}
+            onPointerMove={(e) => {
+              const start = drag.current;
+              if (!start || quiet || blocked || count < 2) return;
+              const dx = e.clientX - start.x;
+              if (Math.abs(dx) > Math.abs(e.clientY - start.y)) {
+                pull.set(78 * Math.tanh(dx / 135));
+              }
+            }}
             onPointerCancel={() => {
               drag.current = null;
+              pull.set(0);
             }}
             onPointerUp={(e) => {
+              pull.set(0);
               const start = drag.current;
               drag.current = null;
               if (!start) return;
@@ -297,7 +311,7 @@ export default function Gallery({
                 </motion.button>
               );
             })}
-          </div>
+          </motion.div>
           <div className="film-caption">
             <button
               aria-label={en ? "Previous photo" : "Foto sebelumnya"}
@@ -338,7 +352,18 @@ export default function Gallery({
                 aria-label={pad(i + 1) + " " + p.title}
                 onClick={() => select(i)}
               >
-                <Print photo={p} />
+                <Print photo={p} sizes="112px" lazy={Math.abs(index - i) > 4} />
+                {index === i && (
+                  <motion.span
+                    className="reel-cue"
+                    aria-hidden
+                    layoutId={quiet || blocked ? undefined : "gallery-cue"}
+                    transition={{
+                      duration: quiet ? 0 : 0.4,
+                      ease: [0.2, 0.85, 0.22, 1],
+                    }}
+                  />
+                )}
               </button>
             ))}
           </div>

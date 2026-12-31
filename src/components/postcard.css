@@ -39,6 +39,7 @@
   width: min(100%, 1080px);
 }
 .card-proof {
+  isolation: isolate;
   position: relative;
   width: min(100%, 65dvh);
   aspect-ratio: 4/5;
@@ -56,19 +57,107 @@
   }
 }
 .card-proof canvas {
+  position: relative;
   width: 100%;
   height: auto;
+}
+.card-proof::before,
+.card-proof::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border: 1px solid #e4ecff5e;
+  background: #243764;
+  box-shadow: 0 6px 18px #01061a63;
+  transform: rotate(-3.5deg);
+  transition: transform 0.6s var(--ease);
+}
+.card-proof::after {
+  background: #c5d6f8;
+  transform: rotate(2.25deg);
+}
+.card-proof:is([data-design="film"], [data-design="ticket"])::before {
+  transform: rotate(3.5deg);
+}
+.card-proof:is([data-design="film"], [data-design="ticket"])::after {
+  transform: rotate(-2.25deg);
+}
+.card-proof:is([data-design="orbit"], [data-design="letter"])::before {
+  transform: rotate(-4.6deg);
+}
+.card-proof:is([data-design="orbit"], [data-design="letter"])::after {
+  transform: rotate(-2deg);
+}
+.proof-gloss {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .proof-gloss::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      121deg,
+      transparent 29%,
+      #f5faff50 46%,
+      #f5faff29 51%,
+      transparent 66%
+    );
+    animation: proof-reflect 0.9s ease-out both;
+  }
+  @keyframes proof-reflect {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(100%);
+    }
+  }
+  .card-styles canvas {
+    transition: transform 0.45s var(--ease);
+  }
+  .card-styles button[aria-pressed="true"] canvas {
+    transform: rotate(-5deg) scale(1.08);
+  }
+  .card-save[data-export="ready"] svg {
+    animation: seal-proof 0.44s var(--ease) both;
+  }
+  @keyframes seal-proof {
+    from {
+      transform: scale(0.3) rotate(-25deg);
+      opacity: 0;
+    }
+    75% {
+      transform: scale(1.22) rotate(6deg);
+    }
+  }
+}
+.card-save[data-export="ready"]:enabled,
+.card-save[data-export="ready"]:enabled:hover {
+  background: var(--ice);
+  color: var(--ink);
 }
 .card-proof span {
   position: absolute;
   inset: 0;
   display: grid;
   place-items: center;
+  background: var(--surface);
 }
 .card-editor {
   display: grid;
-  gap: clamp(16px, 3vh, 28px);
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(14px, 2.6vh, 28px);
   min-width: 0;
+}
+.card-editor[hidden] {
+  display: none;
 }
 .card-editor h2 {
   font: clamp(42px, 5.15vw, 74px)/1.07 Instrument;
@@ -79,19 +168,20 @@
 }
 .card-styles {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
 }
 .card-styles button {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  border: 1px solid var(--line);
-  padding: 10px 4px;
+  gap: 8px;
+  border: 1px solid transparent;
+  padding: 10px 0 7px;
   border-radius: 9px;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 13px;
   transition: background 0.22s;
 }
 .card-styles button:hover {
@@ -103,8 +193,9 @@
   color: var(--paper);
 }
 .card-styles canvas {
-  width: 32px;
-  height: 40px;
+  width: min(76%, 48px);
+  height: auto;
+  box-shadow: 0 3px 7px #0006;
 }
 .card-editor label {
   display: grid;
@@ -112,9 +203,32 @@
   font-weight: 650;
   font-size: 14px;
 }
-.card-editor label span {
+.card-writing {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+}
+.card-message-heading {
   display: flex;
-  justify-content: space-between;
+  align-items: center;
+  gap: 9px;
+}
+.card-message-heading button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: auto;
+  padding: 8px 13px;
+  border-radius: 24px;
+  font-size: 13px;
+  color: var(--ice);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.card-message-heading button:hover,
+.ideas-heading button:hover {
+  color: white;
+  background: var(--deep);
 }
 .card-editor small {
   color: var(--ice);
@@ -145,17 +259,89 @@
 .card-save:hover:enabled {
   background: color-mix(in srgb, var(--blue) 85%, var(--ice));
 }
+.card-save:disabled {
+  opacity: 0.56;
+  cursor: default;
+}
+.ideas-heading,
+.ideas-groups {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.ideas-heading button {
+  width: 42px;
+  height: 42px;
+  background: var(--surface);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.ideas-groups {
+  flex-wrap: wrap;
+  gap: 2px;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+}
+.ideas-groups button {
+  font-size: clamp(12px, 1.22vw, 14px);
+  padding: 10px 3px;
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+}
+.ideas-groups button[aria-pressed="true"] {
+  color: var(--ice);
+  border-color: var(--ice);
+}
+.ideas-lines {
+  display: grid;
+  gap: 5px;
+  height: clamp(205px, 43dvh, 385px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px 8px 2px 2px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ice) transparent;
+}
+.ideas-lines button {
+  display: grid;
+  grid-template-columns: 23px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  color: var(--muted);
+  line-height: 1.55;
+  text-align: left;
+}
+.ideas-lines span {
+  font-size: 11px;
+  color: var(--ice);
+  font-variant-numeric: tabular-nums;
+}
+.ideas-lines button:hover,
+.ideas-groups button:hover {
+  background: var(--surface);
+  color: var(--paper);
+}
+.ideas-lines button[aria-pressed="true"] {
+  border-color: var(--ice);
+  background: var(--deep);
+  color: var(--paper);
+}
 @media (max-width: 960px) {
   .card-styles {
-    gap: 6px;
+    gap: 2px;
   }
   .card-styles button {
     gap: 6px;
-    font-size: 13px;
+    font-size: 12px;
   }
-  .card-styles canvas {
-    width: 24px;
-    height: 30px;
+  .ideas-lines button {
+    font-size: 14px;
+    padding: 10px 8px;
+    gap: 6px;
   }
 }
 @media (max-width: 740px), (max-aspect-ratio: 4/5) {
@@ -172,7 +358,7 @@
     gap: 22px;
   }
   .card-proof {
-    width: min(78%, max(212px, calc((100svh - 455px) * 0.8)));
+    width: min(78%, max(174px, calc((100svh - 510px) * 0.8)));
   }
   .card-editor {
     gap: 14px;
@@ -188,7 +374,13 @@
     padding: 9px 12px;
   }
   .card-styles button {
-    padding: 8px 2px;
+    padding: 6px 0;
+  }
+  .ideas-lines {
+    height: clamp(168px, 32svh, 326px);
+  }
+  .ideas-heading {
+    justify-content: center;
   }
   .card-close {
     right: 10px;
@@ -229,7 +421,13 @@
     font-size: 32px;
   }
   .card-proof {
-    width: min(74%, max(155px, calc((100svh - 405px) * 0.8)));
+    width: min(74%, max(141px, calc((100svh - 456px) * 0.8)));
+  }
+  .card-styles canvas {
+    width: 28px;
+  }
+  .card-styles button {
+    font-size: 11px;
   }
   .card-editor textarea {
     height: 76px;
@@ -238,5 +436,17 @@
   }
   .card-save {
     min-height: 44px;
+  }
+}
+@media (max-height: 610px) and (orientation: portrait) {
+  .card-layout,
+  .card-editor {
+    gap: 7px;
+  }
+  .card-editor h2 {
+    font-size: 28px;
+  }
+  .card-editor input {
+    padding-block: 6px;
   }
 }

@@ -270,3 +270,138 @@
 .work-copy a:is(:hover, :focus-visible) svg {
   translate: 3px -3px;
 }
+
+.work-frame {
+  grid-template-rows: 30px minmax(0, 1fr);
+}
+.work-lens {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  cursor: zoom-in;
+  outline-offset: -4px;
+}
+.work-lens svg {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  color: white;
+  background: #02061cd9;
+  padding: 10px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+.work-inspector {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(95vw, 150dvh, 1540px);
+  max-width: none;
+  max-height: 92dvh;
+  background: #091125;
+  color: #fff;
+  border: 1px solid #b8dfff38;
+  border-radius: 12px;
+}
+.work-inspector::backdrop {
+  background: #020512ed;
+}
+body:has(.work-inspector[open]) {
+  overflow: hidden;
+}
+.workshop .work-inspector header,
+.work-inspector footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  gap: 10px;
+  padding: 6px 16px;
+  font-size: 14px;
+  min-height: 52px;
+  overflow-wrap: anywhere;
+}
+.work-inspector header button,
+.work-inspector a {
+  min-width: 42px;
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: none;
+}
+.work-inspector footer span {
+  color: var(--muted);
+}
+.work-inspector img {
+  width: 100%;
+  height: auto;
+  max-height: calc(92dvh - 116px);
+  object-fit: contain;
+  background: #030715;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .work-lens img {
+    transition: transform 0.8s var(--ease);
+  }
+  .work-lens::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      110deg,
+      transparent 36%,
+      #a7d8ff44,
+      transparent 60%
+    );
+    translate: -100% 0;
+    pointer-events: none;
+  }
+  .work-lens:is(:hover, :focus-visible)::after {
+    animation: work-scan 0.86s var(--ease) both;
+  }
+  .work-lens:is(:hover, :focus-visible) img {
+    transform: scale(1.035);
+  }
+  .work-tabs button {
+    transition:
+      color 0.28s,
+      border-color 0.28s;
+  }
+  .work-inspector[open]::backdrop {
+    animation: work-dim 0.35s ease-out both;
+  }
+  @keyframes work-scan {
+    to {
+      translate: 100% 0;
+    }
+  }
+  @keyframes work-dim {
+    from {
+      opacity: 0;
+    }
+  }
+}
+@media (hover: hover) {
+  .work-lens svg {
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .work-lens:is(:hover, :focus-visible) svg {
+    opacity: 1;
+  }
+}
+@media (max-width: 740px) {
+  .work-inspector {
+    width: 96vw;
+  }
+  .workshop .work-inspector header,
+  .work-inspector footer {
+    padding: 4px 10px;
+    font-size: 13px;
+  }
+}

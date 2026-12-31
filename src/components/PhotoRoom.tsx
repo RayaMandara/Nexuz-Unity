@@ -15,6 +15,20 @@ import Postcard from "./Postcard";
 import { useLanguage } from "@/context/LanguageContext";
 import "./photoRoom.css";
 
+// The zoomed image uses object-fit. Measure the photo inside its letterbox,
+// so tapping a face on a wide class portrait keeps it in view when enlarged.
+function printBounds(stage: HTMLElement, ratio: number) {
+  const box = stage.querySelector("img")!.getBoundingClientRect();
+  const width = Math.min(box.width, box.height * ratio);
+  const height = width / ratio;
+  return new DOMRect(
+    box.x + (box.width - width) / 2,
+    box.y + (box.height - height) / 2,
+    width,
+    height,
+  );
+}
+
 export default function PhotoRoom({
   list,
   first,
@@ -36,6 +50,9 @@ export default function PhotoRoom({
   const [ready, setReady] = useState(false);
   const modal = useRef<HTMLDialogElement>(null);
   const stage = useRef<HTMLDivElement>(null);
+  const focalPoint = useRef<{ x: number; y: number; before: DOMRect } | null>(
+    null,
+  );
   const strip = useRef<HTMLDivElement>(null);
   const cardButton = useRef<HTMLButtonElement>(null);
   const drag = useRef<{
@@ -75,8 +92,40 @@ export default function PhotoRoom({
   }, [origin]);
   useLayoutEffect(() => {
     const el = stage.current!;
-    el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2;
-    el.scrollTop = (el.scrollHeight - el.clientHeight) / 2;
+    const point = focalPoint.current;
+    focalPoint.current = null;
+    const box = printBounds(el, ratio);
+    el.scrollLeft =
+      (el.scrollWidth - el.clientWidth) / 2 +
+      ((point?.x ?? 0.5) - 0.5) * box.width;
+    el.scrollTop =
+      (el.scrollHeight - el.clientHeight) / 2 +
+      ((point?.y ?? 0.5) - 0.5) * box.height;
+    if (point && !quiet && box.width > 0) {
+      const after = printBounds(el, ratio);
+      const dx =
+        point.before.x + point.before.width / 2 - after.x - after.width / 2;
+      const dy =
+        point.before.y + point.before.height / 2 - after.y - after.height / 2;
+      el.querySelectorAll("img").forEach((img) =>
+        img.animate(
+          [
+            {
+              transform:
+                "translate(" +
+                dx +
+                "px," +
+                dy +
+                "px) scale(" +
+                point.before.width / box.width +
+                ")",
+            },
+            { transform: "none" },
+          ],
+          { duration: 385, easing: "cubic-bezier(.19,.75,.21,1)" },
+        ),
+      );
+    }
     const rail = strip.current;
     const current = rail?.children[index] as HTMLElement | undefined;
     if (rail && current)
@@ -85,6 +134,24 @@ export default function PhotoRoom({
         behavior: quiet ? "instant" : "smooth",
       });
   }, [zoom, index, quiet, ratio]);
+  function toggleZoom(clientX?: number, clientY?: number) {
+    const before = printBounds(stage.current!, ratio);
+    if (before.width && before.height) {
+      const clamp = (t: number) => Math.max(0, Math.min(1, t));
+      focalPoint.current = {
+        before,
+        x:
+          clientX === undefined || zoom
+            ? 0.5
+            : clamp((clientX - before.x) / before.width),
+        y:
+          clientY === undefined || zoom
+            ? 0.5
+            : clamp((clientY - before.y) / before.height),
+      };
+    }
+    setZoom(!zoom);
+  }
   function select(next: number, step = next - index) {
     if (next === index) return;
     direction.current = Math.sign(step);
@@ -102,7 +169,7 @@ export default function PhotoRoom({
   }
   function dismiss() {
     if (card) closeCard();
-    else if (zoom) setZoom(false);
+    else if (zoom) toggleZoom();
     else done();
   }
   const zoomLabel = zoom
@@ -167,7 +234,7 @@ export default function PhotoRoom({
             aria-label={zoomLabel}
             title={zoomLabel}
             aria-pressed={zoom}
-            onClick={() => setZoom(!zoom)}
+            onClick={() => toggleZoom()}
           >
             {zoom ? <ZoomOut /> : <ZoomIn />}
           </button>
@@ -207,7 +274,7 @@ export default function PhotoRoom({
               dy = d.y - e.clientY;
             if (!zoom && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.3)
               go(Math.sign(dx));
-            else if (Math.hypot(dx, dy) < 6) setZoom(!zoom);
+            else if (Math.hypot(dx, dy) < 6) toggleZoom(e.clientX, e.clientY);
           }}
         >
           <motion.div
@@ -259,7 +326,7 @@ export default function PhotoRoom({
           </>
         )}
         <div className="projection-caption" aria-live="polite">
-          <h2>
+          <h2 key={photo.id}>
             {photo.title} <em>{photo.year}</em>
           </h2>
           {photo.description && <p>{photo.description}</p>}
@@ -273,7 +340,7 @@ export default function PhotoRoom({
                 aria-current={index === i ? "true" : undefined}
                 onClick={() => select(i)}
               >
-                <Print photo={p} />
+                <Print photo={p} sizes="88px" lazy={Math.abs(i - index) > 4} />
               </button>
             ))}
           </div>

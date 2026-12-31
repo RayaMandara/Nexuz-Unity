@@ -3,8 +3,10 @@ import { isHomeroomTeacher } from "@/lib/studentRole";
 import BellFinale, { useFrames } from "./BellFinale";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Pause, Play, RotateCcw, SkipForward } from "lucide-react";
-import Image, { getImageProps } from "next/image";
-import { Print, type Photo } from "./Orbit";
+import Image from "next/image";
+import type { Photo } from "./Orbit";
+import ClassSky from "./ClassSky";
+import BellPreparation from "./BellPreparation";
 import type { Student } from "./StudentList";
 import "./lastBell.css";
 
@@ -14,45 +16,10 @@ type Props = {
   en: boolean;
   quiet: boolean;
   blocked: boolean;
+  pending: boolean;
   failed: boolean;
   muted: boolean;
 };
-
-// Each person in the credits adds one light to the same arch.
-function ClassSky({ count, lit }: { count: number; lit: number }) {
-  if (!count) return null;
-  const points = Array.from({ length: count }, (_, i) => {
-    const t = (i + 0.5) / count;
-    return {
-      x: 12 + t * 456,
-      y:
-        44 -
-        30 * Math.sin(t * Math.PI) +
-        Math.sin(i * 8.3) * 5 +
-        Math.cos(i * 7.9) * 4,
-    };
-  });
-  return (
-    <svg className="bell-sky" viewBox="0 0 480 64" aria-hidden>
-      <defs>
-        <radialGradient id="roll-light">
-          <stop stopColor="#ffedc1" stopOpacity=".8" />
-          <stop offset=".3" stopColor="#ffbf66" stopOpacity=".32" />
-          <stop offset="1" stopColor="#ffba4c" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      {points.map(({ x, y }, i) => (
-        <g key={i} transform={`translate(${x} ${y})`} data-lit={i < lit}>
-          {i > 0 && (
-            <path d={`M0 0 L${points[i - 1].x - x} ${points[i - 1].y - y}`} />
-          )}
-          <circle r="13" fill="url(#roll-light)" />
-          <circle r={i % 3 === 0 ? 1.85 : 1.35} fill="currentColor" />
-        </g>
-      ))}
-    </svg>
-  );
-}
 
 // Count calendar days in Bali, including our first day together.
 const firstDay = Date.parse("2024-07-19T00:00:00+08:00");
@@ -114,7 +81,7 @@ function Together({
       <p>
         {en
           ? "Of all those days, I miss the ones we never thought to photograph the most."
-          : "Dari sekian banyak hari, aku paling kangen hari-hari yang nggak sempat kita foto."}
+          : "Yang paling kurindukan justru hari-hari biasa, saat tak satu pun dari kita terpikir untuk mengambil foto."}
       </p>
     </div>
   );
@@ -148,7 +115,19 @@ function GalleryStrip({
         }}
       >
         {frames.map((photo, i) => (
-          <Print key={photo.id + "-" + i} photo={photo} sizes="17vw" />
+          <Image
+            key={photo.id + "-" + i}
+            alt=""
+            width={520}
+            height={350}
+            src={photo.src}
+            sizes="17vw"
+            loading="eager"
+            data-original={photo.src}
+            unoptimized={
+              !photo.src.includes("/storage/v1/object/public/gallery/")
+            }
+          />
         ))}
       </div>
     </div>
@@ -160,6 +139,7 @@ export default function LastBell({
   en,
   quiet,
   blocked,
+  pending,
   failed,
   muted,
 }: Props) {
@@ -168,39 +148,25 @@ export default function LastBell({
   const soundtrack = useRef<HTMLAudioElement>(null);
   const [needsTap, setNeedsTap] = useState(false);
   const [paused, setPaused] = useState(quiet);
-  const [lit, setLit] = useState(0);
+  const beats = useRef<number[]>([]);
   const picks = useFrames();
+  const [prepared, setPrepared] = useState(false);
+  const ready = useCallback(() => setPrepared(true), []);
+  const [playing, setPlaying] = useState(false);
+  const [audioFailed, setAudioFailed] = useState(false);
   const first =
-    picks.first ||
+    picks?.first ||
     photos.find((p) => p.title.toLowerCase() === "the beginning")?.src ||
     photos[0]?.src;
-  const last = picks.last || photos[photos.length - 1]?.src;
+  const last = picks?.last || photos[photos.length - 1]?.src;
   const frames = { first, last };
   const [cut, setCut] = useState(-1);
   const ended = cut === 2;
   const nextCut = useCallback(() => setCut((n) => Math.min(2, n + 1)), []);
-  // Warm the same responsive source the closing scene will use.
-  useEffect(() => {
-    for (const src of [first, last]) {
-      if (!src) continue;
-      const image = new window.Image();
-      image.fetchPriority = "low";
-      image.decoding = "async";
-      const { props } = getImageProps({
-        src,
-        width: 1680,
-        height: 1040,
-        sizes: "(max-width: 740px) 78vw, 64vw",
-        alt: "",
-        unoptimized: !src.includes("/storage/v1/object/public/gallery/"),
-      });
-      image.sizes = props.sizes || "";
-      if (props.srcSet) image.srcset = props.srcSet;
-      image.src = props.src;
-    }
-  }, [first, last]);
   const [hidden, setHidden] = useState(false);
-  const hold = paused || blocked || hidden;
+  const waiting = !prepared || paused || blocked || hidden;
+  const waitingForGesture = needsTap && !muted && !audioFailed;
+  const hold = waiting || (!muted && !playing && !audioFailed);
   const students = roster.filter((s) => !isHomeroomTeacher(s));
   const teachers = roster.filter(isHomeroomTeacher);
 
@@ -239,6 +205,16 @@ export default function LastBell({
       const castTime = (end - start) / 2;
       const length = start + castTime + distance - end;
       const duration = (length / speed) * 1000;
+      // Exact crossing times on the same linear track as the roll. Measure
+      // once on layout changes, including the gap before the homeroom teacher.
+      beats.current = Array.from(
+        strip.querySelectorAll<HTMLElement>(".bell-person"),
+        (row) => {
+          const centreOfRow =
+            row.parentElement!.offsetTop + row.offsetTop + row.offsetHeight / 2;
+          return (start + (centreOfRow - centre - start) / 2) / speed;
+        },
+      );
       const frame = (pixels: number, offset: number) => ({
         transform: "translate3d(0," + -pixels + "px,0)",
         offset,
@@ -281,13 +257,9 @@ export default function LastBell({
       (entries) => {
         for (const entry of entries) {
           entry.target.toggleAttribute("data-in-frame", entry.isIntersecting);
-          if (entry.intersectionRatio >= 0.65) {
-            const number = portraits.indexOf(entry.target) + 1;
-            setLit((previous) => Math.max(previous, number));
-          }
         }
       },
-      { root: screen, rootMargin: "-10% 0px", threshold: [0, 0.65] },
+      { root: screen, rootMargin: "-10% 0px" },
     );
     portraits.forEach((person) => focus.observe(person));
 
@@ -296,8 +268,9 @@ export default function LastBell({
 
   function playSong(song: HTMLAudioElement) {
     song.play().catch((error) => {
-      if (error.name === "NotAllowedError" && soundtrack.current === song)
-        setNeedsTap(true);
+      if (soundtrack.current !== song || error.name === "AbortError") return;
+      if (error.name === "NotAllowedError") setNeedsTap(true);
+      else setAudioFailed(true);
     });
   }
   useEffect(() => {
@@ -308,11 +281,11 @@ export default function LastBell({
   // Only leaving the scene resets the music and side reels.
   useEffect(() => {
     const song = soundtrack.current!;
-    if (hold) return;
+    if (waiting) return;
     song.volume = 0.5;
     playSong(song);
     return () => song.pause();
-  }, [hold]);
+  }, [waiting]);
 
   function restart() {
     const song = soundtrack.current;
@@ -321,7 +294,6 @@ export default function LastBell({
       if (song.paused) playSong(song);
     }
     if (film.current) film.current.currentTime = 0;
-    setLit(0);
     setCut(-1);
     setPaused(false);
   }
@@ -335,9 +307,10 @@ export default function LastBell({
             {s.photo && (
               <Image
                 unoptimized
+                loading="eager"
                 width={400}
                 height={420}
-                src={s.photo}
+                src={s.photo + "?view=credits"}
                 alt=""
                 style={{
                   objectPosition:
@@ -345,9 +318,6 @@ export default function LastBell({
                     "% " +
                     (s.image_position_y ?? 40) +
                     "%",
-                }}
-                onError={(e) => {
-                  e.currentTarget.hidden = true;
                 }}
               />
             )}
@@ -370,6 +340,7 @@ export default function LastBell({
     <section
       className="bell-screen"
       data-hold={hold}
+      data-loading={!prepared}
       data-closing={cut >= 0}
       aria-label="The Last Bell"
     >
@@ -379,7 +350,12 @@ export default function LastBell({
         preload="auto"
         muted={muted}
         loop
-        onPlaying={() => setNeedsTap(false)}
+        onPlaying={() => {
+          setNeedsTap(false);
+          setPlaying(true);
+        }}
+        onPause={() => setPlaying(false)}
+        onError={() => setAudioFailed(true)}
       />
       <div className="bell-projector" aria-hidden>
         <i />
@@ -404,7 +380,7 @@ export default function LastBell({
           <p>
             {en
               ? "For three years we left saying, “See you tomorrow.” When was the last time we said it?"
-              : "Tiga tahun kita bilang, “Sampai besok.” Rasanya aneh, ya, besok kita nggak perlu masuk kelas lagi."}
+              : "Selama tiga tahun, kita selalu pulang sambil bilang, “Besok lagi ya!” Kapan terakhir kali kita mengucapkannya ya?"}
           </p>
         </header>
         <Together en={en} quiet={quiet} hold={hold || ended} />
@@ -414,7 +390,7 @@ export default function LastBell({
           <p>
             {en
               ? "I used to wait for my own name at roll call. Now I’d love to hear every single one, from the first to the last."
-              : "Dulu pas absen, aku cuma nunggu namaku dipanggil. Sekarang aku pengin dengar nama kalian satu per satu, dari awal sampai akhir."}
+              : "Dulu, saat Ibu mengabsen, aku hanya menunggu namaku dipanggil. Sekarang aku ingin mendengar kalian menjawab “Hadir, Bu” satu per satu."}
           </p>
           {failed && (
             <p role="alert">
@@ -425,7 +401,7 @@ export default function LastBell({
         {names(students, en ? "Class of 2024" : "Angkatan 2024")}
         {names(
           teachers,
-          en ? "With gratitude" : "Terima kasih, Bapak & Ibu Guru",
+          en ? "With gratitude" : "Terima kasih, Bapak dan Ibu Guru",
         )}
         <div className="bell-dedication">
           <span>✦</span>
@@ -433,52 +409,68 @@ export default function LastBell({
           <p>
             {en
               ? "We used to save each other a seat with a backpack. When life gets busy, let’s save each other a little time, too."
-              : "Dulu kita saling menyisakan bangku. Nanti, kalau sudah sibuk, semoga kita masih bisa saling menyisakan waktu."}
+              : "Dulu, kamu menaruh tas di kursi sebelah supaya aku bisa duduk di sana. Nanti, sesibuk apa pun kita, semoga masih ada waktu untuk duduk bersebelahan lagi."}
           </p>
         </div>
         <div className="bell-frame" aria-hidden />
       </div>
-      <ClassSky count={roster.length} lit={ended ? roster.length : lit} />
-      {cut >= 0 && (
-        <BellFinale
-          key={cut}
-          frames={frames}
-          photos={photos}
+      <ClassSky
+        count={roster.length}
+        film={film}
+        beats={beats}
+        hold={hold || cut >= 0}
+        quiet={quiet}
+      />
+      <BellFinale
+        frames={frames}
+        en={en}
+        quiet={quiet}
+        hold={hold}
+        step={cut}
+        next={nextCut}
+      />
+      {!prepared && (
+        <BellPreparation
+          pending={pending || !picks}
           en={en}
-          quiet={quiet}
-          hold={hold}
-          step={cut}
-          next={nextCut}
+          failed={failed}
+          onReady={ready}
         />
       )}
-      <div className="bell-console">
-        {needsTap && !hold && !muted && (
+      <div className="bell-console" hidden={!prepared}>
+        {waitingForGesture && !waiting && (
           <button
-            className="bell-enable"
             onClick={() => {
               const song = soundtrack.current!;
               playSong(song);
             }}
           >
             <Play />
-            {en ? "Play song" : "Putar lagu"}
+            {en ? "Start with music" : "Mulai dengan musik"}
           </button>
         )}
-        <button onClick={() => (ended ? restart() : setPaused((v) => !v))}>
-          {ended ? <RotateCcw /> : paused ? <Play /> : <Pause />}
-          {ended
-            ? en
-              ? "Replay"
-              : "Putar ulang"
-            : paused
+        {audioFailed && !muted && (
+          <span className="bell-no-sound" role="status">
+            {en ? "Soundtrack unavailable" : "Lagu tidak dapat diputar"}
+          </span>
+        )}
+        {(!waitingForGesture || waiting) && (
+          <button onClick={() => (ended ? restart() : setPaused((v) => !v))}>
+            {ended ? <RotateCcw /> : paused ? <Play /> : <Pause />}
+            {ended
               ? en
-                ? "Play"
-                : "Putar"
-              : en
-                ? "Pause"
-                : "Jeda"}
-        </button>
-        {!ended && (
+                ? "Replay"
+                : "Putar ulang"
+              : paused
+                ? en
+                  ? "Play"
+                  : "Putar"
+                : en
+                  ? "Pause"
+                  : "Jeda"}
+          </button>
+        )}
+        {!ended && !waitingForGesture && (
           <button
             onClick={() => {
               if (cut < 0) {

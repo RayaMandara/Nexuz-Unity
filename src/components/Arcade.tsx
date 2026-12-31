@@ -126,6 +126,26 @@ function Burst({ big = false }: { big?: boolean }) {
     </div>
   );
 }
+
+function VictoryFlare() {
+  return (
+    <div aria-hidden className="victory-flares">
+      {[0, 1, 2, 3].map((i) => (
+        <svg key={i} viewBox="-50 -50 100 100">
+          {Array.from({ length: 18 }, (_, j) => (
+            <path
+              key={j}
+              d={j % 2 ? "M0 -6V-37" : "M0 -4V-49"}
+              transform={`rotate(${20 * j})`}
+              pathLength={1}
+            />
+          ))}
+        </svg>
+      ))}
+    </div>
+  );
+}
+
 export default function Arcade({
   people,
   quiet,
@@ -147,6 +167,23 @@ export default function Arcade({
   const target = Math.ceil(count * 0.8);
   const current = rounds[n],
     answer = answers[n];
+  const [photo, develop] = useState<"loading" | "ready" | "error">("loading");
+  const loading = photo === "loading";
+  const upcoming = rounds[n + 1]?.person.src;
+  useEffect(() => {
+    if (!upcoming || loading || blocked) return;
+    const image = new window.Image();
+    image.fetchPriority = "low";
+    image.src = upcoming;
+    void image.decode().catch(() => {
+      /* The next round will retry the image. */
+    });
+  }, [upcoming, loading, blocked]);
+  useEffect(() => {
+    if (current && !loading && !answer && !blocked) {
+      first.current?.focus({ preventScroll: true });
+    }
+  }, [current, loading, answer, blocked]);
   const hits = answers.map((a, i) => a === rounds[i].person);
   const score = hits.filter(Boolean).length;
   const combo = hits.length - 1 - hits.lastIndexOf(false);
@@ -175,10 +212,10 @@ export default function Arcade({
     );
     step(0);
     setAnswers([]);
-    requestAnimationFrame(() => first.current?.focus({ preventScroll: true }));
+    develop("loading");
   }
   function pick(person: Person) {
-    if (answer || !current || blocked) return;
+    if (answer || !current || blocked || loading) return;
     cue(person === current.person ? "hit" : "miss");
     setAnswers([...answers, person]);
     requestAnimationFrame(() => next.current?.focus({ preventScroll: true }));
@@ -186,8 +223,12 @@ export default function Arcade({
   function advance() {
     if (!answer || blocked) return;
     if (n === count - 1) cue(score >= target ? "victory" : "finish");
+    develop("loading");
     step(n + 1);
-    requestAnimationFrame(() => first.current?.focus({ preventScroll: true }));
+    if (n === count - 1)
+      requestAnimationFrame(() =>
+        first.current?.focus({ preventScroll: true }),
+      );
   }
   const result = perfect
     ? en
@@ -199,7 +240,7 @@ export default function Arcade({
         : "Kamu menang!"
       : en
         ? "Good try!"
-        : "Terus coba!";
+        : "Coba lagi, ya!";
   return (
     <section
       className="quiz-show"
@@ -240,6 +281,7 @@ export default function Arcade({
         {en ? "SFX" : "Efek suara"}
       </button>
       {!quiet && (win || victory) && <Burst key={n} big={victory} />}
+      {!quiet && victory && <VictoryFlare />}
       {!current ? (
         <div className="quiz-intro" key={finished ? "done" : "welcome"}>
           <div className="quiz-fan" aria-hidden>
@@ -282,11 +324,11 @@ export default function Arcade({
                 {perfect
                   ? en
                     ? "Every face, every name."
-                    : "Semuanya benar. Masih hafal satu per satu!"
+                    : "Semua benar! Kamu masih ingat setiap nama."
                   : victory
                     ? en
                       ? "You know your class!"
-                      : "Ternyata masih hafal wajah teman sekelas!"
+                      : "Kamu masih mengenali teman-teman sekelasmu!"
                     : (en ? "Win with " : "Target menang ") +
                       target +
                       "/" +
@@ -302,7 +344,7 @@ export default function Arcade({
               <p>
                 {en
                   ? "Guess the name as the photo comes into focus."
-                  : "Belum kelihatan jelas, sudah tahu siapa?"}
+                  : "Bisa tebak siapa ini sebelum fotonya terlihat jelas?"}
               </p>
               {players.length >= 2 && (
                 <div className="quiz-goal">
@@ -315,7 +357,11 @@ export default function Arcade({
             </>
           )}
           {players.length < 2 ? (
-            <p>{en ? "Not enough photos" : "Foto belum cukup"}</p>
+            <p>
+              {en
+                ? "Not enough photos"
+                : "Perlu setidaknya dua foto untuk bermain."}
+            </p>
           ) : (
             <button className="quiz-cta" onClick={start} ref={first}>
               {finished ? <RotateCcw /> : <Play fill="currentColor" />}
@@ -358,38 +404,60 @@ export default function Arcade({
               />
             ))}
           </div>
-          <div className="quiz-print" key={n}>
+          <div className="quiz-print" key={n} data-photo={photo}>
             <div>
-              <Image
-                unoptimized
-                width={450}
-                height={450}
-                src={current.person.src}
-                alt=""
-                className={answer ? "" : "quiz-hidden"}
-              />
+              {photo === "error" ? (
+                <strong>
+                  {current.person.title
+                    .split(/\s+/)
+                    .map((name) => name[0])
+                    .join("")
+                    .slice(0, 4)}
+                </strong>
+              ) : (
+                <Image
+                  unoptimized
+                  loading="eager"
+                  width={450}
+                  height={450}
+                  src={current.person.src}
+                  alt=""
+                  onLoad={() => develop("ready")}
+                  onError={() => develop("error")}
+                  className={answer || loading ? "" : "quiz-hidden"}
+                />
+              )}
+              {!answer && <i className="quiz-finder" aria-hidden />}
             </div>
             {answer && <span>{win ? <Check /> : <X />}</span>}
           </div>
           <h2 aria-live="polite" key={n + "-" + !!answer}>
-            {answer
-              ? win
-                ? combo >= 3
-                  ? (en ? "On fire!" : "Mantap!") + " ×" + combo
+            {loading
+              ? en
+                ? "Loading photo…"
+                : "Memuat foto…"
+              : !answer && photo === "error"
+                ? en
+                  ? "Guess the initials"
+                  : "Tebak dari inisialnya"
+                : answer
+                  ? win
+                    ? combo >= 3
+                      ? (en ? "On fire!" : "Mantap!") + " ×" + combo
+                      : en
+                        ? "Correct! +1"
+                        : "Betul! +1"
+                    : (en ? "Oops! It’s " : "Ups, itu ") + current.person.title
                   : en
-                    ? "Correct! +1"
-                    : "Betul! +1"
-                : (en ? "Oops! It’s " : "Ups, itu ") + current.person.title
-              : en
-                ? "Who is this?"
-                : "Siapa ini?"}
+                    ? "Who is this?"
+                    : "Siapa ini?"}
           </h2>
           <div className="quiz-picks">
             {current.choices.map((p, i) => (
               <button
                 key={i}
                 ref={i === 0 ? first : undefined}
-                disabled={!!answer}
+                disabled={!!answer || loading}
                 data-mark={
                   answer
                     ? p === current.person

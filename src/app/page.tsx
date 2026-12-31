@@ -202,7 +202,7 @@ export default function Home() {
     first.slice(0, approach === "siswa" ? 8 : 5).forEach((person) => {
       const img = new Image();
       img.fetchPriority = "high";
-      img.src = person.photo;
+      img.src = person.photo + (approach === "last" ? "?view=credits" : "");
     });
   }, [roster, approach]);
   useEffect(() => {
@@ -447,7 +447,7 @@ export default function Home() {
                 <SilkLight seed={3} />
                 {en
                   ? "Getting everyone together…"
-                  : "Sebentar, kita kumpul dulu…"}
+                  : "Sebentar, teman-teman sedang berkumpul…"}
               </p>
             )}
             {needPeople && page !== "last" && failed && (
@@ -499,8 +499,9 @@ export default function Home() {
                 roster={roster ?? []}
                 en={en}
                 quiet={quiet}
-                blocked={!roster || showMenu}
-                failed={failed}
+                pending={!roster || pending}
+                blocked={showMenu}
+                failed={failed || error}
               />
             )}
           </motion.div>

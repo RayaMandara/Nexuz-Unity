@@ -646,3 +646,207 @@
     transparent
   );
 }
+/* The frame starts focusing only once there is a decoded face to show. */
+.quiz-print > div {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.quiz-print strong {
+  font: italic min(12vw, 10svh)/1 Instrument;
+  color: var(--gold);
+}
+.quiz-print[data-photo="loading"] img {
+  opacity: 0;
+}
+.quiz-print[data-photo="loading"] > div:before {
+  content: "";
+  position: absolute;
+  width: 24%;
+  aspect-ratio: 1;
+  border: 2px solid #ffffff29;
+  border-top-color: var(--gold);
+  border-radius: 50%;
+  animation: focus-search 0.85s linear infinite;
+}
+@keyframes focus-search {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.quiz-finder {
+  --tick: linear-gradient(#ffffffd4, #ffffffd4);
+  position: absolute;
+  inset: 7%;
+  background:
+    var(--tick) left top,
+    var(--tick) right top,
+    var(--tick) left bottom,
+    var(--tick) right bottom,
+    var(--tick) left top,
+    var(--tick) right top,
+    var(--tick) left bottom,
+    var(--tick) right bottom;
+  background-size:
+    12% 2px,
+    12% 2px,
+    12% 2px,
+    12% 2px,
+    2px 12%,
+    2px 12%,
+    2px 12%,
+    2px 12%;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+.quiz-print[data-photo="ready"] .quiz-finder {
+  animation: finder-lock 5s ease both;
+}
+@keyframes finder-lock {
+  from {
+    transform: scale(1.16);
+    opacity: 0;
+  }
+  10% {
+    transform: scale(0.93);
+    opacity: 1;
+  }
+  18% {
+    transform: scale(1);
+  }
+  75% {
+    transform: scale(0.96);
+    opacity: 0.82;
+  }
+  to {
+    transform: scale(0.85);
+    opacity: 0;
+  }
+}
+.quiz-show[data-state="hit"] .quiz-print:before {
+  content: "";
+  z-index: -1;
+  position: absolute;
+  inset: -26%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(
+    var(--gold) 0deg 1deg,
+    transparent 1deg 12deg
+  );
+  mask-image: radial-gradient(
+    closest-side,
+    transparent 74%,
+    black 76% 91%,
+    transparent 94%
+  );
+  animation: win-sparks 0.64s ease-out both;
+  pointer-events: none;
+}
+@keyframes win-sparks {
+  from {
+    transform: scale(0.48) rotate(-7deg);
+    opacity: 0;
+  }
+  45% {
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.2);
+    opacity: 0;
+  }
+}
+.quiz-show[data-state="hit"] .quiz-print > div:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 32%,
+    #fff9 50%,
+    transparent 68%
+  );
+  animation: correct-glint 0.78s var(--ease) both;
+}
+@keyframes correct-glint {
+  from {
+    translate: -112%;
+  }
+  to {
+    translate: 112%;
+  }
+}
+.quiz-show[data-state="miss"] .quiz-picks button[data-mark="yes"] {
+  animation: show-answer 0.56s var(--ease);
+}
+@keyframes show-answer {
+  35% {
+    transform: translateY(-4px) rotate(1deg);
+  }
+}
+.victory-flares {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  color: var(--gold);
+}
+.victory-flares svg {
+  position: absolute;
+  width: min(34vw, 380px);
+  stroke: currentColor;
+  stroke-width: 1;
+  stroke-linecap: round;
+}
+.victory-flares svg:nth-child(1) {
+  left: 0;
+  top: 7%;
+  --start: 0.05s;
+}
+.victory-flares svg:nth-child(2) {
+  right: 2%;
+  top: 0;
+  --start: 0.35s;
+  color: var(--ice);
+}
+.victory-flares svg:nth-child(3) {
+  left: 3%;
+  bottom: 4%;
+  --start: 0.94s;
+  color: var(--ice);
+}
+.victory-flares svg:nth-child(4) {
+  right: 0;
+  bottom: 9%;
+  --start: 1.24s;
+}
+.victory-flares path {
+  stroke-dasharray: 1;
+  animation: flare-open 1.24s var(--start) ease-out both;
+}
+.victory-flares path:nth-child(even) {
+  animation-delay: calc(var(--start) + 0.13s);
+  stroke-width: 1.45;
+}
+@keyframes flare-open {
+  from {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  to {
+    stroke-dashoffset: -1;
+    opacity: 0;
+  }
+}
+.quiz-show[data-still="true"] :is(*, *:before, *:after) {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .quiz-print .quiz-finder,
+  .quiz-show[data-state="hit"] .quiz-print:before,
+  .quiz-show[data-state="hit"] .quiz-print > div:after {
+    display: none;
+  }
+}

@@ -24,22 +24,74 @@ type Props = {
 
 const memories: Record<string, [string, string]> = {
   "2024": [
-    "Pas MPLS, kita masih sibuk menghafal nama. Waktu Agustusan, kita sudah teriak memanggilnya dari jauh.",
+    "Saat MPLS, kita masih saling menanyakan nama. Sebulan kemudian, kita sudah saling memanggil dari seberang lapangan.",
     "At orientation we were still learning names. By August we were shouting them across the schoolyard.",
   ],
   "2025": [
-    "Masih ingat waktu study tour? Aku mulai lupa urutan tempat yang kita datangi. Tapi aku ingat siapa yang duduk di sebelahku.",
+    "Aku mulai lupa tempat mana yang kita kunjungi lebih dulu saat study tour. Tapi aku masih ingat siapa yang duduk di sebelahku.",
     "I’ve forgotten the order of the stops on our study tour. I still remember who sat next to me.",
   ],
   "2026": [
-    "Lucu, ya. Dulu kita cari tempat bagus buat foto. Sekarang, yang paling ingin kusimpan justru kelas kita.",
+    "Dulu kita selalu mencari tempat yang bagus untuk berfoto. Sekarang, foto yang paling sering kulihat justru foto kita di kelas.",
     "We used to look for beautiful places to take pictures. Now the place I most want to remember is our classroom.",
   ],
   "2027": [
-    "Suatu hari nanti, kita harus cari tanggal yang cocok cuma buat ketemu. Dulu, kita tinggal berangkat sekolah.",
+    "Nanti, untuk bertemu saja kita harus mencari waktu yang cocok. Dulu, kita tinggal berangkat sekolah.",
     "Someday we’ll have to find a date that works for everyone. We used to just show up for school.",
   ],
 };
+
+// Two paths meet at the last chapter. The points are static and drawn only
+// once, with one glint at the meeting point.
+function ReunionArc({ quiet }: { quiet: boolean }) {
+  const orbit = "M8 61C118 89 165 24 280 38";
+  return (
+    <svg className="story-reunion" viewBox="0 0 560 84" fill="none" aria-hidden>
+      <defs>
+        <radialGradient id="story-dawn">
+          <stop stopColor="#fff" />
+          <stop offset=".13" stopColor="#ffedcc" />
+          <stop offset=".3" stopColor="#ffd788" stopOpacity=".54" />
+          <stop offset="1" stopColor="#ffb977" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      {[false, true].map((right) => (
+        <g
+          key={Number(right)}
+          transform={right ? "translate(560 76) rotate(180)" : undefined}
+        >
+          <motion.path
+            d={orbit}
+            stroke="#b8d6ff"
+            strokeOpacity=".62"
+            initial={quiet ? false : { pathLength: 0 }}
+            whileInView={{ pathLength: 1 }}
+            viewport={{ once: true }}
+            transition={{ duration: quiet ? 0 : 1.75, ease: "easeInOut" }}
+          />
+          <path
+            d={orbit}
+            pathLength="24"
+            stroke="#e5f2ff"
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeDasharray="0 2"
+            strokeDashoffset="1"
+          />
+        </g>
+      ))}
+      <motion.g
+        initial={quiet ? false : { opacity: 0 }}
+        whileInView={{ opacity: 1 }}
+        viewport={{ once: true }}
+        transition={quiet ? { duration: 0 } : { delay: 1.3, duration: 0.65 }}
+      >
+        <circle cx="280" cy="38" r="19" fill="url(#story-dawn)" />
+        <ellipse cx="280" cy="38" rx="56" ry="3" fill="url(#story-dawn)" />
+      </motion.g>
+    </svg>
+  );
+}
 
 export default function Timeline({ album, pending, quiet, open }: Props) {
   const { t, language } = useLanguage();
@@ -139,7 +191,7 @@ export default function Timeline({ album, pending, quiet, open }: Props) {
           <p>
             {en
               ? "We walked into that room as strangers. Somewhere along the way, we started saving each other seats."
-              : "Dulu kita masih saling tanya nama. Lama-lama, satu bangku kosong saja bikin kelas terasa beda."}
+              : "Entah sejak kapan, satu bangku kosong saja sudah cukup untuk membuat kelas terasa berbeda."}
           </p>
         </div>
         <button
@@ -173,11 +225,19 @@ export default function Timeline({ album, pending, quiet, open }: Props) {
               <small>
                 {en ? "Chapter" : "Bab"} {pad(index + 1)} <i /> RPL
               </small>
-              <h2>
+              <motion.h2
+                initial={quiet ? false : { opacity: 0, x: -14 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true }}
+                transition={{
+                  duration: quiet ? 0 : 0.72,
+                  ease: [0.2, 0.77, 0.22, 1],
+                }}
+              >
                 <i className="year-orbit" aria-hidden />
                 {year.slice(0, 2)}
                 <em>{year.slice(2)}</em>
-              </h2>
+              </motion.h2>
               {memories[year] && <p>{memories[year][en ? 1 : 0]}</p>}
             </div>
             <div className="story-archive">
@@ -228,17 +288,18 @@ export default function Timeline({ album, pending, quiet, open }: Props) {
         );
       })}
       <footer className="story-end">
+        <ReunionArc quiet={quiet} />
         <small>
           NEXUZ UNITY <i /> 2027
         </small>
         <motion.h2 {...reveal}>
           {en ? "When we meet" : "Kalau nanti"}{" "}
-          <em>{en ? "again." : "ketemu lagi."}</em>
+          <em>{en ? "again." : "bertemu lagi."}</em>
         </motion.h2>
         <p>
           {en
             ? "Call me by the name you used in class. Just for a moment, I want to feel like I’m sitting next to you again."
-            : "Panggil aku seperti dulu, waktu kalian teriak dari ujung kelas. Biar sebentar saja, rasanya kita sebangku lagi."}
+            : "Panggil aku dengan nama yang dulu kalian teriakkan dari ujung kelas. Aku ingin menoleh dan melihat kalian tertawa lagi."}
         </p>
         <button
           onClick={() =>

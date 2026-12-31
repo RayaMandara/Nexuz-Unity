@@ -8,6 +8,7 @@ import {
   useMemo,
 } from "react";
 import "./book.css";
+import { getImageProps } from "next/image";
 import { supabase } from "@/lib/supabase";
 import { Print, type Photo, pad } from "./Orbit";
 import {
@@ -150,6 +151,24 @@ const MemoryBook = ({ album, quiet }: { album: Photo[]; quiet: boolean }) => {
   const forward = ending || phase === "next";
   const left = flipping && !forward ? target : page;
   const right = flipping && forward ? target : page;
+  // Warm only the next print, using the same image candidate as <Print>.
+  const nextPhoto = page < end ? album[(page + 1) % album.length]?.src : null;
+  useEffect(() => {
+    if (!nextPhoto || !opened || writing) return;
+    const image = new window.Image();
+    const { props } = getImageProps({
+      src: nextPhoto,
+      alt: "",
+      width: 520,
+      height: 350,
+      sizes: "360px",
+      unoptimized: !nextPhoto.includes("/storage/v1/object/public/gallery/"),
+    });
+    image.fetchPriority = "low";
+    image.sizes = props.sizes || "";
+    if (props.srcSet) image.srcset = props.srcSet;
+    image.src = props.src;
+  }, [nextPhoto, opened, writing]);
 
   function finish() {
     if (shutting) {
@@ -250,6 +269,14 @@ const MemoryBook = ({ album, quiet }: { album: Photo[]; quiet: boolean }) => {
   }
   function words(n: number) {
     const m = sheets[n];
+    const flourish = (
+      <svg className="ink-flourish" viewBox="0 0 180 22" aria-hidden>
+        <path
+          d="M2 14C64 5 162 2 174 7C182 11 110 12 76 16Q63 18 88 18"
+          pathLength={1}
+        />
+      </svg>
+    );
     return (
       <div className="leaf-words" key={n}>
         <small>
@@ -264,7 +291,10 @@ const MemoryBook = ({ album, quiet }: { album: Photo[]; quiet: boolean }) => {
           <div className="inscription" ref={fitText}>
             <div>
               <blockquote>“{m.message}”</blockquote>
-              <h2>— {m.name}</h2>
+              <h2>
+                — {m.name}
+                {flourish}
+              </h2>
             </div>
           </div>
         ) : (
@@ -274,14 +304,14 @@ const MemoryBook = ({ album, quiet }: { album: Photo[]; quiet: boolean }) => {
               <p>
                 {en
                   ? "If we had one more day in that classroom, I’d want an ordinary Tuesday. Someone borrowing a pen, someone saving a seat, the whole room laughing before the joke was over."
-                  : "Kalau bisa kembali sehari saja, aku pilih hari Selasa biasa. Ada yang pinjam pulpen, ada yang titip kursi, ada yang sudah ketawa padahal ceritanya belum selesai."}
+                  : "Kalau bisa mengulang satu hari, aku ingin kembali ke hari Selasa biasa. Ada yang meminjam pulpen, ada yang menitipkan tas, ada yang sudah tertawa padahal ceritanya belum selesai."}
               </p>
               <p>
                 {en
                   ? "We made this book for the day we forget what that sounded like. Open it again. We’re all still here."
-                  : "Kalau nanti kamu mulai lupa seramai apa kelas kita, buka lagi buku ini, ya. Di sini kita masih sekelas."}
+                  : "Kalau suatu hari kamu mulai lupa betapa ramainya kelas kita, buka lagi buku ini, ya. Di sini kita masih sekelas."}
               </p>
-              <em>Nexuz, 2027</em>
+              <em>Nexuz, 2027{flourish}</em>
             </div>
           </div>
         )}
@@ -293,6 +323,7 @@ const MemoryBook = ({ album, quiet }: { album: Photo[]; quiet: boolean }) => {
       className="bindery"
       data-phase={phase}
       data-quiet={quiet}
+      style={{ "--read": (right + 1) / (end + 1) } as CSSProperties}
       onKeyDown={(e) => {
         if (writing) {
           if (e.key === "Escape" && !isSubmitting) write(false);
@@ -303,6 +334,19 @@ const MemoryBook = ({ album, quiet }: { album: Photo[]; quiet: boolean }) => {
         if (e.key === "Escape") closeBook();
       }}
     >
+      <div className="book-glints" aria-hidden>
+        {Array.from({ length: 22 }, (_, i) => (
+          <i
+            key={i}
+            style={{
+              left: (i % 2 ? 96 : 4) + (i % 2 ? -1 : 1) * ((i * 17) % 23) + "%",
+              top: ((i * 37) % 96) + "%",
+              animationDelay: -i * 0.91 + "s",
+              animationDuration: 7 + (i % 6) + "s",
+            }}
+          />
+        ))}
+      </div>
       <div
         className="book-stage"
         onTouchStart={(e) => {

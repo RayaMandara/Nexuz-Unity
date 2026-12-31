@@ -4,7 +4,7 @@ import { supabase } from "@/lib/supabase";
 // Photos in the original roster are multi-megabyte data URLs. Only send
 // the portrait being displayed, sized for a high-density profile view.
 export async function GET(
-  _: Request,
+  request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
@@ -25,10 +25,14 @@ export async function GET(
     return new Response(null, { status: 404 });
   try {
     const input = Buffer.from(source.slice(comma + 1), "base64");
+    const credits = new URL(request.url).searchParams.get("view") === "credits";
     const photo = await sharp(input, { limitInputPixels: 40000000 })
       .rotate()
-      .resize(800, 960, { fit: "inside", withoutEnlargement: true })
-      .webp({ quality: 86 })
+      .resize(credits ? 480 : 800, credits ? 560 : 960, {
+        fit: "inside",
+        withoutEnlargement: true,
+      })
+      .webp({ quality: credits ? 82 : 86 })
       .toBuffer();
     return new Response(new Uint8Array(photo), {
       headers: {

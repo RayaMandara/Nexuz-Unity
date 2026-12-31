@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import { supabase } from "@/lib/supabase";
-import { ArrowUpRight, Check, Clock } from "lucide-react";
+import { ArrowUpRight, Check, Clock, Maximize2, X } from "lucide-react";
 
 import { useLanguage } from "../context/LanguageContext";
 
@@ -22,6 +22,35 @@ export default function ProjectsGallery() {
   const { language, t } = useLanguage();
   const en = language === "en";
   const [projects, setProjects] = useState<Project[] | null>(null);
+  const inspector = useRef<HTMLDialogElement>(null);
+  const [selected, inspect] = useState<Project | null>(null);
+  function enlarge(project: Project, source: HTMLElement) {
+    inspect(project);
+    const dialog = inspector.current!;
+    dialog.showModal();
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const frame = source.getBoundingClientRect();
+      const dx = frame.x + frame.width / 2 - innerWidth / 2,
+        dy = frame.y + frame.height / 2 - innerHeight / 2;
+      dialog.animate(
+        [
+          {
+            transform:
+              "translate(" +
+              dx +
+              "px," +
+              dy +
+              "px) scale(" +
+              frame.width / dialog.offsetWidth +
+              ")",
+            opacity: 0.35,
+          },
+          { transform: "translate(0,0) scale(1)", opacity: 1 },
+        ],
+        { duration: 480, easing: "cubic-bezier(.18,.8,.2,1)" },
+      );
+    }
+  }
   const [failed, setFailed] = useState(false);
   const [filter, setFilter] = useState("all");
   const [attempt, setAttempt] = useState(0);
@@ -65,7 +94,7 @@ export default function ProjectsGallery() {
           <p>
             {en
               ? "Remember the first time we got it to run?"
-              : "Yang paling seru itu waktu satu orang bilang, “Eh, bisa!” Terus semuanya ikut merapat ke layarnya."}
+              : "Masih ingat serunya saat program kita akhirnya berjalan? Semua langsung berkumpul di depan satu layar."}
           </p>
         </div>
         <svg
@@ -139,7 +168,10 @@ export default function ProjectsGallery() {
             const done = p.status === "Selesai";
             const Icon = done ? Check : Clock;
             return (
-              <article key={p.id}>
+              <article
+                key={p.id}
+                style={{ animationDelay: Math.min(index, 5) * 65 + "ms" }}
+              >
                 <div className="work-frame">
                   <div aria-hidden>
                     <i />
@@ -150,14 +182,24 @@ export default function ProjectsGallery() {
                     </span>
                   </div>
                   {p.image_url ? (
-                    <Image
-                      unoptimized
-                      loading={index === 0 ? "eager" : "lazy"}
-                      src={p.image_url}
-                      alt={p.name}
-                      width={800}
-                      height={450}
-                    />
+                    <button
+                      className="work-lens"
+                      aria-label={
+                        (en ? "Enlarge preview of " : "Perbesar tampilan ") +
+                        p.name
+                      }
+                      onClick={(e) => enlarge(p, e.currentTarget)}
+                    >
+                      <Image
+                        unoptimized
+                        loading={index === 0 ? "eager" : "lazy"}
+                        src={p.image_url}
+                        alt={p.name}
+                        width={800}
+                        height={450}
+                      />
+                      <Maximize2 size={17} aria-hidden />
+                    </button>
                   ) : (
                     <em>{p.name}</em>
                   )}
@@ -191,6 +233,50 @@ export default function ProjectsGallery() {
           })}
         </div>
       )}
+      <dialog
+        ref={inspector}
+        className="work-inspector"
+        aria-label={selected?.name}
+        onClose={() => inspect(null)}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) e.currentTarget.close();
+        }}
+      >
+        {selected && (
+          <>
+            <header>
+              <span>
+                {selected.year}　/　{selected.name}
+              </span>
+              <button
+                aria-label={en ? "Close" : "Tutup"}
+                onClick={() => inspector.current?.close()}
+              >
+                <X size={20} />
+              </button>
+            </header>
+            <Image
+              unoptimized
+              src={selected.image_url}
+              width={1500}
+              height={844}
+              alt={selected.name}
+            />
+            <footer>
+              <span>{selected.tech_stack}</span>
+              {selected.project_link && (
+                <a
+                  href={selected.project_link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {t("projects_view")} <ArrowUpRight size={16} />
+                </a>
+              )}
+            </footer>
+          </>
+        )}
+      </dialog>
     </div>
   );
 }

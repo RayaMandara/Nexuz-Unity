@@ -56,19 +56,19 @@ const reunionDate = Date.parse(
 );
 const whispers: Record<string, [string, string]> = {
   "the beginning": [
-    "Waktu itu, siapa yang pertama kamu ajak kenalan?",
+    "Siapa teman pertamamu di kelas ini?",
     "Who did you talk to first?",
   ],
   "event agustusan": [
-    "Masih ingat kita dukung siapa?",
+    "Masih ingat siapa yang kita dukung waktu itu?",
     "Remember who we cheered for?",
   ],
   "upacara bendera": [
-    "Coba ingat, dulu kamu baris di sebelah siapa?",
+    "Dulu, siapa yang berdiri di sebelahmu saat upacara?",
     "Who stood next to you in line?",
   ],
   "the stones": [
-    "Kalau bisa masuk lagi ke foto ini, kamu mau bilang apa?",
+    "Kalau bisa kembali ke hari itu, apa yang ingin kamu katakan?",
     "What would you tell us in this photo?",
   ],
   p5: [
@@ -76,11 +76,11 @@ const whispers: Record<string, [string, string]> = {
     "Can you still name your group?",
   ],
   bioskop: [
-    "Masih ingat filmnya, atau cuma ingat sama siapa nontonnya?",
+    "Mana yang lebih kamu ingat, filmnya atau teman yang duduk di sebelahmu?",
     "Remember the movie, or just who you saw it with?",
   ],
   studytour: [
-    "Kamu duduk sama siapa di perjalanan pulang?",
+    "Di perjalanan pulang, kamu duduk di sebelah siapa?",
     "Who sat beside you on the way back?",
   ],
   "foto majalah": [
@@ -92,7 +92,7 @@ const whispers: Record<string, [string, string]> = {
     "Who was the last one awake?",
   ],
   "foto bersama di kelas": [
-    "Kalau besok masuk lagi, masih hafal letak bangkumu?",
+    "Masih ingat letak bangkumu?",
     "Could you still find your desk?",
   ],
 };
@@ -274,7 +274,7 @@ export default function Orbit({
     >
       <div className="nebula" aria-hidden />
       {!!reunion && <div className="reunion-sun" aria-hidden />}
-      <OrbitDust quiet={!!lowMotion} suspended={suspended} />
+      <OrbitDust quiet={!!lowMotion} suspended={suspended} position={offset} />
       <div className="paths" aria-hidden>
         <i />
         <i />
@@ -290,7 +290,7 @@ export default function Orbit({
           {reunion
             ? language === "en"
               ? "Welcome back, class of 2024."
-              : "Selamat pulang, angkatan 2024."
+              : "Selamat datang kembali, angkatan 2024."
             : "SMK Pariwisata Triatma Jaya Badung"}
         </p>
       </div>

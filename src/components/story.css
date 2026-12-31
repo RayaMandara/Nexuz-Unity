@@ -573,6 +573,54 @@
 .story-end {
   position: relative;
 }
+.story-reunion {
+  width: min(80vw, 560px);
+  height: auto;
+  margin-bottom: -15px;
+}
+.story-year-label h2 .year-orbit::after {
+  content: "";
+  position: absolute;
+  inset: -12% 3%;
+  border: 1px solid #8db7ff38;
+  border-radius: 50%;
+  rotate: 12deg;
+  mask-image: linear-gradient(100deg, #000a, transparent 46%, #000);
+}
+.story-frames button > span {
+  width: fit-content;
+  max-width: 100%;
+  position: relative;
+}
+.story-frames button > span::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -5px;
+  height: 1px;
+  background: linear-gradient(90deg, var(--ice), var(--gold));
+  transform-origin: left;
+  scale: 0 1;
+  transition: scale 0.45s var(--ease);
+}
+.story-frames button:is(:hover, :focus-visible) span::after {
+  scale: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .story-reunion ellipse {
+    transform-origin: center;
+    animation: reunion-ray 4.8s ease-in-out infinite alternate;
+  }
+  @keyframes reunion-ray {
+    from {
+      transform: scaleX(0.54);
+      opacity: 0.5;
+    }
+    to {
+      transform: scaleX(1.2);
+      opacity: 1;
+    }
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .story-year .year-orbit::before {
     animation: none;

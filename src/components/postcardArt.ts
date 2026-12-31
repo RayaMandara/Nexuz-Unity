@@ -1,6 +1,16 @@
 import type { Photo } from "./Orbit";
+import { foreverArt, letterArt } from "./keepsakeArt";
+import { ticketArt } from "./ticketArt";
 
-export type CardStyle = "album" | "film" | "orbit";
+export const cardStyles = [
+  { id: "forever", label: "Abadi", en: "Forever" },
+  { id: "ticket", label: "Tiket", en: "Ticket" },
+  { id: "letter", label: "Surat", en: "Letter" },
+  { id: "album", label: "Album", en: "Album" },
+  { id: "film", label: "Film", en: "Film" },
+  { id: "orbit", label: "Orbit", en: "Orbit" },
+] as const;
+export type CardStyle = (typeof cardStyles)[number]["id"];
 type Pen = CanvasRenderingContext2D;
 const white = "#fffdfa",
   ink = "#060912",
@@ -150,43 +160,61 @@ export function renderCard(
   const c = canvas.getContext("2d")!;
   const album = style === "album",
     film = style === "film";
-  const accent = album ? blue : film ? gold : white;
+  const classic = album || film || style === "orbit";
+  const title = photo.title?.trim() || "";
+  const headingText = heading || title;
+  const meta = [heading && title, photo.year].filter(Boolean).join("   /   ");
+  let accent = album ? blue : film ? gold : white;
+  let body = album ? ink : white;
   c.save();
   c.scale(canvas.width / 1080, canvas.height / 1350);
   c.imageSmoothingQuality = "high";
-  c.fillStyle = album ? "#fcf8ef" : ink;
-  c.fillRect(0, 0, 1080, 1350);
-  if (style === "orbit") orbitSky(c);
-  const maxWidth = film ? 1032 : album ? 966 : 932;
-  const maxHeight = album ? 792 : film ? 724 : 664;
-  const scale = Math.min(
-    maxWidth / img.naturalWidth,
-    maxHeight / img.naturalHeight,
-  );
-  const w = img.naturalWidth * scale,
-    h = img.naturalHeight * scale;
-  const cy = album ? 443 : film ? 442 : 495;
-  c.save();
-  c.translate(540, cy);
-  if (style === "orbit") {
-    c.rotate(-0.044);
-    c.fillStyle = white;
-    c.fillRect(-w / 2 - 11, -h / 2 - 11, w + 22, h + 22);
-  }
-  c.drawImage(img, -w / 2, -h / 2, w, h);
-  c.restore();
-  if (film) {
-    filmRail(c, cy - h / 2 - 40);
-    filmRail(c, cy + h / 2 + 21);
+  let headingY = 935;
+  if (style === "forever") {
+    foreverArt(c, img, meta);
+    accent = gold;
+  } else if (style === "ticket") {
+    ticketArt(c, img, photo.year, meta);
+    accent = "#bd3825";
+    body = "#132138";
+    headingY = 930;
+  } else if (style === "letter") {
+    letterArt(c, img, photo.year, heading ? title : "");
+    accent = "#2455ad";
+    body = "#0c2455";
+  } else {
+    c.fillStyle = album ? "#fcf8ef" : ink;
+    c.fillRect(0, 0, 1080, 1350);
+    if (style === "orbit") orbitSky(c);
+    const maxWidth = film ? 1032 : album ? 966 : 932;
+    const maxHeight = album ? 792 : film ? 724 : 664;
+    const scale = Math.min(
+      maxWidth / img.naturalWidth,
+      maxHeight / img.naturalHeight,
+    );
+    const w = img.naturalWidth * scale,
+      h = img.naturalHeight * scale;
+    const cy = album ? 443 : film ? 442 : 495;
+    c.save();
+    c.translate(540, cy);
+    if (style === "orbit") {
+      c.rotate(-0.044);
+      c.fillStyle = white;
+      c.fillRect(-w / 2 - 11, -h / 2 - 11, w + 22, h + 22);
+    }
+    c.drawImage(img, -w / 2, -h / 2, w, h);
+    c.restore();
+    if (film) {
+      filmRail(c, cy - h / 2 - 40);
+      filmRail(c, cy + h / 2 + 21);
+    }
+    const start = cy + h / 2;
+    const top = Math.min(890, start + (film ? 116 : album ? 42 : 85));
+    headingY = (top + 900) / 2 + 64;
   }
   // The title becomes the headline when no dedication is supplied.
-  const title = photo.title?.trim() || "";
-  const headingText = heading || title;
   c.textAlign = album ? "left" : "center";
   c.fillStyle = accent;
-  const start = cy + h / 2;
-  const top = Math.min(890, start + (film ? 116 : album ? 42 : 85));
-  const headingY = (top + 900) / 2 + 64;
   let size = album ? 100 : 94;
   c.font = "italic " + size + "px Instrument";
   size = Math.min(
@@ -199,28 +227,29 @@ export function renderCard(
   if (split) c.fillText(lines[0], album ? 60 : 540, headingY - 26, 948);
   const baseline = headingY + (split ? 26 : 0);
   c.fillText(split ? lines[1] : headingText, album ? 60 : 540, baseline, 948);
-  c.fillStyle = album ? ink : white;
+  c.fillStyle = body;
   drawMessage(
     c,
     message,
     baseline + 30,
-    1192 - baseline - 30,
-    album ? 824 : 912,
+    (style === "ticket" ? 1160 : 1192) - baseline - 30,
+    album ? 824 : 900,
   );
 
-  c.fillStyle = accent;
-  c.strokeStyle = album ? "#2455ed66" : "#ffffff57";
-  c.lineWidth = 1.5;
-  if (album) {
-    heart(c);
-    line(c, 62, 1230, 848);
+  if (classic) {
+    c.fillStyle = accent;
+    c.strokeStyle = album ? "#2455ed66" : "#ffffff57";
+    c.lineWidth = 1.5;
+    if (album) {
+      heart(c);
+      line(c, 62, 1230, 848);
+    }
+    c.font = "italic 66px Instrument";
+    c.textAlign = "left";
+    c.fillText("Nexuz", 56, style === "orbit" ? 101 : 1310);
+    c.font = "650 28px Manrope";
+    c.textAlign = "right";
+    c.fillText(meta, 1020, style === "orbit" ? 74 : 1300, 752);
   }
-  c.font = "italic 66px Instrument";
-  c.textAlign = "left";
-  c.fillText("Nexuz", 56, style === "orbit" ? 101 : 1310);
-  c.font = "650 28px Manrope";
-  c.textAlign = "right";
-  const meta = [heading && title, photo.year].filter(Boolean).join("   /   ");
-  c.fillText(meta, 1020, style === "orbit" ? 74 : 1300, 752);
   c.restore();
 }

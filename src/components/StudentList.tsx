@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { Shuffle } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { motion } from "framer-motion";
 
 import StudentModal from "./StudentModal";
@@ -47,13 +47,18 @@ const StudentList = ({
   }
   const { t, language } = useLanguage();
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
+  const origin = useRef<HTMLButtonElement>(null);
 
   return (
     <section id="siswa" className="cast-page">
       <div>
         {group.length ? (
-          <div className="class-wall">
+          <div className="class-wall" data-reading={!!selectedStudent}>
             <div className="wall-center">
+              <div className="class-halo" aria-hidden>
+                <i />
+                <i />
+              </div>
               <small className="edition">
                 Nexuz Unity <i /> 2024 — 2027
               </small>
@@ -125,8 +130,12 @@ const StudentList = ({
                   if (e.target.matches(":focus-visible")) preview(s);
                 }}
                 onBlur={() => preview(null)}
-                onClick={() => setSelectedStudent(s)}
+                onClick={(event) => {
+                  origin.current = event.currentTarget;
+                  setSelectedStudent(s);
+                }}
                 aria-label={s.name}
+                aria-haspopup="dialog"
               >
                 <span
                   style={{
@@ -135,20 +144,28 @@ const StudentList = ({
                       "deg",
                   }}
                 >
-                  <Image
-                    unoptimized
-                    width={320}
-                    height={340}
-                    src={s.photo}
-                    alt=""
-                    style={{
-                      objectPosition:
-                        (s.image_position_x ?? 50) +
-                        "% " +
-                        (s.image_position_y ?? 50) +
-                        "%",
-                    }}
-                  />
+                  <i
+                    className="print-window"
+                    data-initial={(s.nickname || s.name).slice(0, 1)}
+                  >
+                    <Image
+                      unoptimized
+                      width={320}
+                      height={340}
+                      src={s.photo}
+                      alt=""
+                      onLoad={(e) => {
+                        e.currentTarget.dataset.ready = "true";
+                      }}
+                      style={{
+                        objectPosition:
+                          (s.image_position_x ?? 50) +
+                          "% " +
+                          (s.image_position_y ?? 50) +
+                          "%",
+                      }}
+                    />
+                  </i>
                   <b
                     style={{
                       fontSize:
@@ -180,6 +197,7 @@ const StudentList = ({
         )}
         <StudentModal
           student={selectedStudent}
+          origin={origin}
           onClose={() => setSelectedStudent(null)}
         />
       </div>

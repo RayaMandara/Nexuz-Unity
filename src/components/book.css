@@ -740,3 +740,166 @@
     transform: skewX(3deg);
   }
 }
+
+/* Gold in the air picks up the colour of the cover foil. */
+.bindery {
+  isolation: isolate;
+  position: relative;
+}
+.book-glints {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  transition: opacity 0.95s;
+}
+.book-glints i {
+  width: 16px;
+  height: 16px;
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    #fff9e6 9%,
+    #ffde9385 20%,
+    #ffd16d33 48%,
+    transparent
+  );
+  opacity: 0.45;
+  animation: page-dust linear infinite;
+}
+.book-glints i:nth-child(3n + 1) {
+  scale: 0.52;
+}
+.book-glints i:nth-child(3n + 2) {
+  scale: 0.8;
+}
+@keyframes page-dust {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10vh, 0);
+  }
+  24% {
+    opacity: 0.66;
+  }
+  50% {
+    transform: translate3d(22px, -1vh, 0);
+  }
+  76% {
+    opacity: 0.49;
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, -12vh, 0);
+  }
+}
+.bindery:not([data-phase="closed"]) .book-glints {
+  opacity: 0.55;
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  [data-phase="closed"] .right-stack {
+    transition: transform 0.65s var(--ease);
+  }
+  [data-phase="closed"]:has(
+      :is(.open-button, .front-trigger):enabled:is(:hover, :focus-visible)
+    )
+    .right-stack {
+    transform: translateY(-7px) rotateY(-5deg) rotateX(2deg);
+  }
+}
+.page-tools:before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: -1px 0 auto;
+  height: 2px;
+  transform-origin: left;
+  transform: scaleX(var(--read));
+  background: linear-gradient(90deg, #2147a6, #3c70cb);
+  transition: transform 0.4s var(--ease);
+}
+.inscription h2,
+.afterword em {
+  position: relative;
+  display: block;
+  width: fit-content;
+  padding-bottom: 4cqi;
+}
+.ink-flourish {
+  position: absolute;
+  width: min(108%, 46cqi);
+  height: 5cqi;
+  left: 0;
+  bottom: 0;
+  stroke: var(--blue);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  fill: none;
+}
+[data-phase="open"] .reading .ink-flourish path {
+  stroke-dasharray: 1;
+  animation: book-ink 0.88s 0.07s var(--ease) backwards;
+}
+@keyframes book-ink {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+/* Cast a shadow on the stationary sheet as its neighbour pivots. */
+.left-stack:after,
+.right-stack:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #432a1175, #38250a33 34%, transparent 84%);
+}
+.left-stack:after {
+  background: linear-gradient(
+    -90deg,
+    #432a1175,
+    #38250a33 34%,
+    transparent 84%
+  );
+}
+.bindery:is([data-phase="next"], [data-phase="prev"])
+  :is(.right-stack:before, .left-stack:after) {
+  animation: book-penumbra 0.8s ease both;
+}
+@keyframes book-penumbra {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scaleX(1);
+  }
+  42% {
+    opacity: 0.8;
+    transform: scaleX(0.84);
+  }
+}
+.right-stack:before {
+  transform-origin: left;
+}
+.left-stack:after {
+  transform-origin: right;
+}
+.reading .ink-button svg {
+  transition: translate 0.24s var(--ease);
+}
+.reading .ink-button:is(:hover, :focus-visible) svg {
+  translate: 2px;
+}
+.leaf-art figure {
+  transition: rotate 0.45s var(--ease);
+}
+@media (hover: hover) {
+  [data-phase="open"] .leaf-art figure:hover {
+    rotate: -1.5deg;
+  }
+}

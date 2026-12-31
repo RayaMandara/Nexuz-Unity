@@ -19,11 +19,11 @@ export const translations = {
 
     // Admin Modal
     admin_title: "Akses Admin",
-    admin_description: "Masukkan password untuk mengakses panel admin.",
-    admin_password_placeholder: "Password",
-    admin_password_error: "Password salah!",
-    admin_login: "Login",
-    admin_contact: "Hubungi admin untuk mendapatkan password",
+    admin_description: "Masukkan kata sandi untuk membuka halaman admin.",
+    admin_password_placeholder: "Kata sandi",
+    admin_password_error: "Kata sandi salah. Coba lagi.",
+    admin_login: "Masuk",
+    admin_contact: "Jika lupa kata sandi, hubungi pengelola situs.",
 
     // Profile
     profile_title: "Profil Kelas",
@@ -63,7 +63,7 @@ export const translations = {
     // Student Modal
     student_modal_hobby: "Hobi",
     student_modal_dream: "Cita-cita",
-    student_modal_quote: "Quote",
+    student_modal_quote: "Kutipan",
 
     // Gallery
     gallery_title: "Galeri Foto",
@@ -100,17 +100,17 @@ export const translations = {
 
     // Memory Book
     memory_title: "Buku Kenangan",
-    memory_subtitle: "Tuliskan pesan dan kesanmu untuk kelas tercinta",
+    memory_subtitle: "Apa yang paling kamu ingat tentang kelas kita?",
     memory_write: "Tulis Pesanmu",
     memory_name: "Nama",
     memory_name_placeholder: "Contoh: Raya, Nanda, Eka",
-    memory_message: "Pesan / Kesan",
-    memory_message_placeholder: "Tulis pesan kenanganmu...",
+    memory_message: "Pesan",
+    memory_message_placeholder: "Tulis pesan untuk teman-temanmu…",
     memory_send: "Kirim Pesan",
-    memory_empty: "Belum ada pesan. Jadi yang pertama menulis!",
-    memory_sending: "Mengirim...",
+    memory_empty: "Belum ada pesan. Mau menulis yang pertama?",
+    memory_sending: "Mengirim…",
     memory_send_error: "Gagal mengirim pesan: {error}",
-    memory_loading: "Memuat kenangan...",
+    memory_loading: "Membuka buku…",
 
     // Mini Game
     game_title: "Permainan",

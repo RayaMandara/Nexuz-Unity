@@ -181,3 +181,68 @@
 .bell-admin [role="alert"] {
   color: var(--gold);
 }
+
+/* Keep the archive controls readable and bring each new section into focus. */
+.archive-admin .admin-tabs {
+  scroll-padding-inline: 12px;
+  scrollbar-color: #7198e1 transparent;
+}
+.archive-admin .admin-tabs button {
+  position: relative;
+  isolation: isolate;
+  white-space: nowrap;
+}
+.archive-admin .admin-tabs button.bg-white {
+  background: linear-gradient(112deg, #183a93, #2857cb);
+  color: white;
+}
+.archive-admin .admin-tabs button.bg-white::before {
+  content: "";
+  position: absolute;
+  bottom: -9px;
+  width: 6px;
+  height: 6px;
+  left: calc(50% - 3px);
+  border-radius: 50%;
+  background: #daefff;
+  box-shadow: 0 0 11px 2px #458bff;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .archive-admin .admin-tabs + div,
+  .archive-admin .bell-admin,
+  .archive-admin .admin-form > div {
+    animation: admin-arrive 0.35s var(--ease) both;
+  }
+  .archive-admin .admin-tabs button::before {
+    animation: admin-spark 0.3s ease-out both;
+  }
+  .archive-admin button {
+    transition:
+      color 0.18s,
+      background-color 0.22s,
+      transform 0.22s;
+  }
+  .archive-admin button:active {
+    transform: scale(0.975);
+  }
+  .archive-admin .admin-grid > div {
+    transition:
+      border-color 0.28s,
+      background-color 0.28s;
+  }
+  .archive-admin .admin-grid > div:is(:hover, :focus-within) {
+    border-color: #75b7ff6b;
+  }
+  @keyframes admin-arrive {
+    from {
+      opacity: 0;
+      translate: 0 8px;
+    }
+  }
+  @keyframes admin-spark {
+    from {
+      opacity: 0;
+      scale: 0.3;
+    }
+  }
+}

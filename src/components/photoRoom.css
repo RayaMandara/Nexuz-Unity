@@ -47,6 +47,53 @@ dialog.cinema-view[open] {
     linear-gradient(#030510bb, transparent 40%, #0306105c 70%, #030610eb),
     radial-gradient(ellipse, transparent 45%, #04071780);
 }
+.projection-light:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 64% 24% at 18% 2%, #3d7dff66, transparent),
+    radial-gradient(ellipse 80% 37% at 98% 96%, #ffd7952f, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .projection-light:before {
+    animation: projection-flare 1.2s ease-out both;
+  }
+  .projection-caption h2 {
+    animation: projection-caption-in 0.5s var(--ease) both;
+  }
+  @keyframes projection-flare {
+    from {
+      opacity: 0;
+      transform: translateX(-16%);
+    }
+    32% {
+      opacity: 1;
+    }
+    to {
+      opacity: 0.35;
+      transform: translateX(0);
+    }
+  }
+  @keyframes projection-caption-in {
+    from {
+      opacity: 0.2;
+      transform: translateY(6px);
+    }
+  }
+  .projection .frame-step svg {
+    transition: transform 0.32s var(--ease);
+  }
+  .projection .prev:hover svg {
+    transform: translateX(-3px);
+  }
+  .projection .next:hover svg {
+    transform: translateX(3px);
+  }
+  .projection-strip button:is([aria-current], :hover, :focus-visible) {
+    transform: translateY(-1px);
+  }
+}
 .projection-head,
 .projection-counter,
 .projection button {

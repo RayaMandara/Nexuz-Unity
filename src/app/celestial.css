@@ -950,3 +950,59 @@ nav:has(.entering) .light-core {
     animation: none !important;
   }
 }
+
+/* A second, amber exposure when the class chooses The Last Bell. */
+.universe::after,
+.space .directory::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 46% 51% at 50% 49%,
+    #833611b8 0%,
+    #4e230f92 43%,
+    transparent
+  );
+  opacity: 0;
+  transition: opacity 0.72s var(--ease);
+}
+.universe::after {
+  z-index: -4;
+}
+.space .directory::after {
+  z-index: -1;
+}
+:is(.universe, .directory):has(
+    .light-link[data-id="last"]:is(:hover, :focus-visible, .entering)
+  )::after {
+  opacity: 1;
+}
+.universe:has(.light-link[data-id="last"]:is(:hover, :focus-visible))
+  .orbit-title
+  h1 {
+  color: #ffedce;
+}
+.universe .orbit-title h1 {
+  transition: color 0.6s;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .universe .orbit-title h1 {
+    animation: nexuz-develop 1.1s var(--ease) both;
+  }
+  .universe .orbit-title p {
+    animation: nexuz-rise 0.85s 0.24s var(--ease) both;
+  }
+  @keyframes nexuz-develop {
+    from {
+      opacity: 0;
+      transform: scale(0.91) translateY(5%);
+    }
+  }
+  @keyframes nexuz-rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+}

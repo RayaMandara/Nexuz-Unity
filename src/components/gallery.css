@@ -248,6 +248,7 @@
       bottom/100% 4px no-repeat;
 }
 .film-reel button {
+  position: relative;
   width: clamp(60px, min(6.2vw, 10svh), 112px);
   flex: none;
   aspect-ratio: 1.55;
@@ -263,9 +264,38 @@
 .film-reel button[aria-current] {
   opacity: 1;
 }
-.film-reel button[aria-current] {
-  outline: 2px solid white;
-  outline-offset: 1px;
+.reel-cue {
+  pointer-events: none;
+  position: absolute;
+  inset: -3px;
+  border: 1.5px solid #e8f6ff;
+  box-shadow: 0 0 14px #336bfc66;
+}
+.reel-cue::before,
+.reel-cue::after {
+  content: "";
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  width: 100%;
+  height: 13px;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(
+    closest-side,
+    white 8%,
+    #acd9ffad 23%,
+    #3774f700 100%
+  );
+}
+.reel-cue::after {
+  top: calc(100% + 11px);
+}
+.film-reel {
+  background-attachment: local;
+  scroll-padding-inline: 5px;
+}
+.film-reel button:is(:hover, :focus-visible) {
+  z-index: 1;
 }
 .film-grid,
 .film-list {
@@ -579,4 +609,88 @@
 }
 .film-caption button:enabled:last-child:hover svg {
   translate: 4px;
+}
+
+.film-years button[aria-pressed="true"]::after {
+  background: linear-gradient(90deg, #9cc6ff33, #f5fcff, #9cc6ff33);
+  animation: film-line 0.42s var(--ease);
+}
+/* On tall screens the two loose prints hang in the light behind the negative. */
+@media (max-width: 580px) and (max-aspect-ratio: 3/5) {
+  .film-gallery[data-mode="film"] {
+    padding-bottom: max(4dvh, env(safe-area-inset-bottom));
+  }
+  .film-stage .film-slide {
+    width: 84vw;
+  }
+  .film-slide:not([data-depth="0"]) img {
+    height: min(76vw, 100%);
+  }
+  .film-reel button {
+    width: clamp(64px, 18vw, 86px);
+  }
+  .film-caption {
+    padding-bottom: 4dvh;
+  }
+  .film-caption h2 {
+    font-size: clamp(26px, 8vw, 38px);
+  }
+  .film-stage::before {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    width: 106%;
+    height: 100%;
+    background: radial-gradient(ellipse closest-side, #3a72ed54, transparent);
+  }
+}
+@keyframes film-line {
+  from {
+    scale: 0.25 1;
+    opacity: 0;
+  }
+}
+.film-list button > div,
+.film-grid button > div {
+  position: relative;
+}
+.film-grid button > div::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  background: linear-gradient(
+    114deg,
+    transparent 29%,
+    #cee5ff45 51%,
+    transparent 67%
+  );
+  transform: translateX(-100%);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .film-grid button:is(:hover, :focus-visible) > div::after {
+    animation: film-gleam 0.85s var(--ease);
+  }
+  @keyframes film-gleam {
+    to {
+      transform: translateX(100%);
+    }
+  }
+  .film-list button > div {
+    transition: transform 0.42s var(--ease);
+  }
+  .film-list button:is(:hover, :focus-visible) > div {
+    transform: translateX(0.5vw) scale(1.1) rotate(-3deg);
+    z-index: 1;
+  }
+  .film-list button > svg,
+  .film-modes button > svg {
+    transition: transform 0.38s var(--ease);
+  }
+  .film-list button:is(:hover, :focus-visible) > svg {
+    transform: translate(4px, -4px);
+  }
+  .film-modes button:active > svg {
+    transform: scale(0.8);
+  }
 }

@@ -199,3 +199,111 @@
     min-width: 39px;
   }
 }
+
+.space #sound-panel {
+  background: linear-gradient(155deg, #182342, #0a1120 55%);
+  border-color: #8ab7ff42;
+}
+.space #sound-panel .track {
+  position: relative;
+  isolation: isolate;
+  background: radial-gradient(
+    ellipse 84% 120% at 20% 60%,
+    #3872ff,
+    #153db7 54%,
+    #081951 99%
+  );
+  border: 1px solid #92c8ff36;
+}
+.space #sound-panel .track::before,
+.space #sound-panel .track::after {
+  content: "";
+  position: absolute;
+  inset: -55% -25%;
+  border: 1px solid #c2e2ff42;
+  rotate: -19deg;
+  z-index: -1;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.space #sound-panel .track::after {
+  rotate: -26deg;
+}
+.turntable {
+  display: grid;
+  width: 31%;
+  max-width: 92px;
+  flex: none;
+  position: relative;
+}
+.turntable .vinyl {
+  width: 100%;
+  border: 1px solid #85b9ff89;
+  box-shadow: 0 7px 12px #02072480;
+  background:
+    conic-gradient(
+      from 25deg,
+      transparent,
+      #c2e6ff50,
+      transparent 20% 50%,
+      #b7d7ff60,
+      transparent 70%
+    ),
+    repeating-radial-gradient(#030a22 0 1px, #18264b 2px 3px);
+}
+.turntable .vinyl::after {
+  border: 1px solid #ffdeab;
+  width: 42%;
+}
+.space #sound-panel .turntable svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform-origin: 90% 10%;
+  rotate: -14deg;
+}
+.space #sound-panel .track[data-playing="true"] .turntable svg {
+  rotate: 12deg;
+}
+.track-meter {
+  margin-top: 8px;
+  height: 14px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  color: #d3eaff;
+}
+.track-meter i {
+  width: 2px;
+  background: currentColor;
+  border-radius: 1px;
+  scale: 1 0.35;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .turntable svg {
+    transition: rotate 0.76s var(--ease);
+  }
+  .track[data-playing="true"] .track-meter i {
+    animation-name: needle-wave;
+    animation-iteration-count: infinite;
+    animation-direction: alternate;
+    animation-timing-function: ease-in-out;
+  }
+  @keyframes needle-wave {
+    from {
+      scale: 1 0.23;
+    }
+    to {
+      scale: 1 1;
+    }
+  }
+  #sound-panel button {
+    transition:
+      transform 0.25s,
+      background-color 0.25s;
+  }
+  #sound-panel button:active {
+    transform: scale(0.94);
+  }
+}

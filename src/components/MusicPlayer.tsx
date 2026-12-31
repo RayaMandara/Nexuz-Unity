@@ -201,14 +201,35 @@ export default function MusicPlayer({
               <p>{en ? "No tracks yet" : "Belum ada lagu di koleksi kelas."}</p>
             ) : (
               <>
-                <div className="track">
-                  <span
-                    aria-hidden
-                    className={"vinyl" + (playing ? " turning" : "")}
-                  />
+                <div className="track" data-playing={playing}>
+                  <span className="turntable" aria-hidden>
+                    <span className={"vinyl" + (playing ? " turning" : "")} />
+                    <svg viewBox="0 0 96 96" fill="none">
+                      <path
+                        d="M87 10L87 58L76 69"
+                        stroke="currentColor"
+                        strokeWidth="2.2"
+                      />
+                      <circle cx="87" cy="10" r="5" fill="#d4e6ff" />
+                      <circle cx="87" cy="10" r="2" fill="#142547" />
+                      <path d="M79 66L73 72" stroke="#ffe6ad" strokeWidth="5" />
+                    </svg>
+                  </span>
                   <div key={song.id} aria-live="polite">
                     <strong>{song.title}</strong>
                     <span>{song.artist}</span>
+                    <span aria-hidden className="track-meter">
+                      {Array.from({ length: 24 }, (_, i) => (
+                        <i
+                          key={i}
+                          style={{
+                            height: 4 + ((i * 13) % 11) + "px",
+                            animationDelay: -i * 0.34 + "s",
+                            animationDuration: 0.5 + (i % 5) * 0.12 + "s",
+                          }}
+                        />
+                      ))}
+                    </span>
                   </div>
                 </div>
                 {failed && (
